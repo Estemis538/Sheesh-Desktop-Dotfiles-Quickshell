@@ -80,7 +80,7 @@ DockButton {
             return;
         }
         lastFocused = (lastFocused + 1) % appToplevel.toplevels.length
-        appToplevel.toplevels[lastFocused].activate()
+        HyprlandData.activateOrRestore(appToplevel.toplevels[lastFocused])
     }
 
     middleClickAction: () => {

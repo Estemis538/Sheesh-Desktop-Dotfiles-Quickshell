@@ -193,29 +193,8 @@ Item {
                                 windowButton.modelData?.close();
                             }
                             onClicked: {
-                                if (windowButton.modelData) {
-                                    var address = "";
-                                    if (windowButton.modelData.HyprlandToplevel) {
-                                        address = "0x" + windowButton.modelData.HyprlandToplevel.address;
-                                    } else {
-                                        for (var i = 0; i < HyprlandData.windowList.length; i++) {
-                                            var win = HyprlandData.windowList[i];
-                                            if (win.class.toLowerCase() === windowButton.modelData.appId.toLowerCase() && win.title === windowButton.modelData.title) {
-                                                address = win.address;
-                                                break;
-                                            }
-                                        }
-                                    }
-
-                                    if (address !== "") {
-                                        var winData = HyprlandData.windowByAddress[address];
-                                        if (winData && winData.workspace && winData.workspace.name === "special:minimized") {
-                                            Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${HyprlandData.activeWorkspace.id}, follow = true, window = 'address:${address}' })`);
-                                            return;
-                                        }
-                                    }
-                                    windowButton.modelData.activate();
-                                }
+                                if (windowButton.modelData)
+                                    HyprlandData.activateOrRestore(windowButton.modelData);
                             }
                             contentItem: ColumnLayout {
                                 implicitWidth: screencopyView.implicitWidth

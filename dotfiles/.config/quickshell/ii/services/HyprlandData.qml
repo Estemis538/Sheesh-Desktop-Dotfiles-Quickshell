@@ -44,6 +44,29 @@ Singleton {
         return root.windowByAddress[address];
     }
 
+    function isMinimizedClient(win) {
+        const name = win?.workspace?.name ?? "";
+        return name.startsWith("special:minimized");
+    }
+
+    function isToplevelMinimized(toplevel) {
+        return isMinimizedClient(clientForToplevel(toplevel));
+    }
+
+    // Focus a window; if it was minimized (hyprbars yellow button → special:minimized),
+    // bring it back to the current workspace for good instead of peeking into the special one.
+    function activateOrRestore(toplevel) {
+        if (!toplevel) return;
+        const win = clientForToplevel(toplevel);
+        if (isMinimizedClient(win)) {
+            const wsId = root.activeWorkspace?.id ?? 1;
+            Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${wsId}, follow = true, window = 'address:${win.address}' })`);
+            Hyprland.dispatch(`hl.dsp.focus({ window = 'address:${win.address}' })`);
+            return;
+        }
+        toplevel.activate();
+    }
+
     // Internals
 
     function updateWindowList() {

@@ -211,6 +211,13 @@ hl.bind("SUPER_L", function()
     hyprtasking_xray_on_open()
 end, { release = true, transparent = true, non_consuming = true, ignore_mods = true })
 
+-- Same action as Win alone, callable from outside: hyprctl eval "hyprtaskingToggleAll()"
+-- Used by the Quickshell taskbar "apps" button next to search.
+_G.hyprtaskingToggleAll = function()
+    HT().toggle("all")
+    hyprtasking_xray_on_open()
+end
+
 
 -- hyprpm
 hl.on("hyprland.start", function ()

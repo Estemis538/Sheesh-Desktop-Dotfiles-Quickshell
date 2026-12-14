@@ -109,6 +109,26 @@ Item {
                 }
             }
 
+            // Same as pressing Win alone: toggles the hyprtasking overview
+            RippleButton {
+                id: tasksButton
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: root.height - 12
+                implicitHeight: root.height - 12
+                buttonRadius: Appearance.rounding.small
+                colBackground: ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
+                colBackgroundHover: Appearance.colors.colLayer1Hover
+                colRipple: Appearance.colors.colLayer1Active
+                onClicked: Quickshell.execDetached(["hyprctl", "eval", "if hyprtaskingToggleAll then hyprtaskingToggleAll() end"])
+                contentItem: MaterialSymbol {
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: "grid_view"
+                    iconSize: Appearance.font.pixelSize.huge
+                    color: Appearance.colors.colOnLayer0
+                }
+            }
+
             DockApps {
                 id: dockApps
                 height: root.height
