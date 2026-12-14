@@ -114,3 +114,6 @@ ttf-jetbrains-mono-nerd
 noto-fonts
 noto-fonts-emoji
 noto-fonts-cjk
+
+# Session / services
+xdg-user-dirs

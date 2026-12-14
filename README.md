@@ -19,11 +19,23 @@
 
 ## 📦 Установка
 
+Одна команда — всё скачается, установится и настроится:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh)
+```
+
+Нужно будет только ввести пароль `sudo` и подтвердить установку пакетов. Без вопросов: добавь в конец ` --yes`.
+Повторный запуск той же команды **обновляет** конфиги до последней версии.
+
+<details><summary>Вручную, через git clone</summary>
+
 ```bash
 git clone https://github.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell
 cd Sheesh-Desktop-Dotfiles-Quickshell
 ./install.sh
 ```
+</details>
 
 Установщик:
 
@@ -31,7 +43,7 @@ cd Sheesh-Desktop-Dotfiles-Quickshell
 2. создаёт Python-окружение для скриптов цвета и картинок (`~/.local/state/quickshell/.venv`);
 3. ставит шрифт Google Sans Flex;
 4. **сохраняет твои старые конфиги** в `~/.config/sheesh-backup-<дата>/` и копирует новые;
-5. включает NVIDIA-переменные, **только если у тебя видеокарта NVIDIA**;
+5. включает NVIDIA-переменные, **только если у тебя видеокарта NVIDIA**; включает Bluetooth; если нет экрана входа — ставит и включает **SDDM**;
 6. кладёт обои в `~/Pictures/Wallpapers/Sheesh/` — 5 пресетов эффекта глубины (обои + вырезанный объект `*.subject.png`): Windows 11 Light/Dark, Abstract Light, Aesthetic Cat, Mountain;
 7. при первом входе в Hyprland сам соберёт плагины (откроется терминал — `hyprpm` может спросить пароль) и сгенерирует цвета темы.
 
@@ -70,7 +82,7 @@ cd Sheesh-Desktop-Dotfiles-Quickshell
 ## 🔄 Обновить / откатить
 
 ```bash
-git pull && ./install.sh --skip-deps     # обновить конфиги
+bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh) --skip-deps   # обновить конфиги
 cp -a ~/.config/sheesh-backup-<дата>/* ~/.config/   # вернуть старые
 ```
 
@@ -97,13 +109,13 @@ iPhone-style depth-effect clock (desktop and lock screen), desktop shortcuts,
 AI chat / translator / music player with synced lyrics, Material You colours from the wallpaper,
 and the **hyprbars** and **hyprtasking** plugins.
 
-**Install (Arch / CachyOS):**
+**Install (Arch / CachyOS), one command:**
 
 ```bash
-git clone https://github.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell
-cd Sheesh-Desktop-Dotfiles-Quickshell
-./install.sh
+bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh)
 ```
+
+Add ` --yes` for an unattended install; run it again to update.
 
 The installer installs the packages (official repos + AUR), a Python venv and fonts,
 backs up your existing configs to `~/.config/sheesh-backup-<date>/`, copies the dotfiles,

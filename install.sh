@@ -2,8 +2,8 @@
 # Sheesh Desktop — Hyprland + Quickshell (illogical-impulse based) dotfiles installer
 # for Arch Linux / CachyOS.
 #
-#   git clone https://github.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell
-#   cd Sheesh-Desktop-Dotfiles-Quickshell && ./install.sh
+#   bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh)
+# or, from a clone:  ./install.sh
 #
 # Options:
 #   --skip-deps      don't install packages (only copy configs)
@@ -18,7 +18,7 @@ for a in "$@"; do
         --skip-deps) SKIP_DEPS=1 ;;
         --no-plugins) NO_PLUGINS=1 ;;
         --yes|-y) YES=1 ;;
-        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
         *) echo "Unknown option: $a" >&2; exit 1 ;;
     esac
 done
@@ -82,6 +82,19 @@ if [ $SKIP_DEPS -eq 0 ]; then
     sudo usermod -aG video,i2c,input "$USER" || true
     echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null
     systemctl --user enable --now ydotool.service 2>/dev/null || true
+    sudo systemctl enable bluetooth.service 2>/dev/null || true
+    xdg-user-dirs-update 2>/dev/null || true
+
+    # Login screen: without one Hyprland has to be started from a TTY
+    if ! systemctl is-enabled display-manager.service >/dev/null 2>&1; then
+        if ask "No login screen found. Install and enable SDDM?" y; then
+            sudo pacman -S --needed --noconfirm sddm
+            sudo systemctl enable sddm.service
+            c_ok "SDDM enabled — pick 'Hyprland' on the login screen"
+        else
+            c_warn "Start Hyprland from a TTY with: start-hyprland  (or Hyprland)"
+        fi
+    fi
     c_ok "Packages done"
 fi
 
@@ -137,5 +150,5 @@ fi
 echo
 c_ok "Sheesh Desktop installed!"
 echo "   • Log out and choose Hyprland, or reboot."
-echo "   • Old configs are in: $BACKUP"
+[ -d "$BACKUP" ] && echo "   • Old configs are in: $BACKUP"
 echo "   • All shortcuts: Super + /   ·   Sidebars: Super + B / Super + N   ·   Search: Super"
