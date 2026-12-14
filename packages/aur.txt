@@ -1,0 +1,10 @@
+# AUR (installed with yay/paru)
+bibata-cursor-theme-bin
+darkly-bin
+qt6-avif-image-plugin
+ttf-material-symbols-variable-git
+ttf-readex-pro
+otf-space-grotesk
+ttf-rubik-vf
+ttf-twemoji
+mpvpaper

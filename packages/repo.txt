@@ -1,0 +1,116 @@
+# Official repos (Arch extra / CachyOS). One package per line, comments allowed.
+
+# Hyprland & portals
+hyprland
+hypridle
+hyprsunset
+hyprpicker
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+xdg-desktop-portal-kde
+
+# Quickshell + Qt modules the shell imports
+quickshell
+qt6-declarative
+qt6-5compat
+qt6-imageformats
+qt6-multimedia
+qt6-positioning
+qt6-svg
+qt6-wayland
+qt6-quicktimeline
+qt6-sensors
+qt6-tools
+qt6-translations
+qt6-virtualkeyboard
+kirigami
+syntax-highlighting
+kdialog
+
+# Audio & media
+pipewire
+pipewire-pulse
+wireplumber
+playerctl
+cava
+pavucontrol-qt
+libdbusmenu-gtk3
+songrec
+
+# System integration
+brightnessctl
+ddcutil
+geoclue
+upower
+networkmanager
+plasma-nm
+bluedevil
+bluez
+bluez-utils
+gnome-keyring
+libsecret
+ydotool
+wtype
+libnotify
+
+# Clipboard, screenshots, recording, OCR
+wl-clipboard
+cliphist
+grim
+slurp
+swappy
+hyprshot
+wf-recorder
+tesseract
+tesseract-data-eng
+tesseract-data-rus
+imagemagick
+ffmpeg
+
+# Command-line tools used by scripts
+jq
+curl
+wget
+rsync
+bc
+ripgrep
+git
+libqalculate
+translate-shell
+zenity
+
+# Apps the config launches
+kitty
+fish
+starship
+eza
+fuzzel
+dolphin
+kde-cli-tools
+plasma-systemmonitor
+
+# Theming
+matugen
+kvantum
+qt6ct
+breeze
+adw-gtk-theme
+
+# Python env for colour/image scripts, Hyprland plugin builds (hyprpm)
+python
+uv
+python-gobject
+gtk4
+libadwaita
+gobject-introspection
+cmake
+meson
+cpio
+pkgconf
+gcc
+
+# Fonts
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-emoji
+noto-fonts-cjk
