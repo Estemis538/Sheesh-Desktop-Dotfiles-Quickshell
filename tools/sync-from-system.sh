@@ -83,8 +83,11 @@ src, dst, home = sys.argv[1], sys.argv[2], sys.argv[3]
 c = json.load(open(src))
 W = "__HOME__/Pictures/Wallpapers/Sheesh"
 
-# Only freely licensed (Unsplash) wallpapers ship with the repo
+# Wallpapers that ship with the repo (background + cut-out subject for the depth effect)
 free = {
+    "windows-11-blue-stock-white-background-light-official-3840x2160-5616.jpg": ("win11-light.jpg", "win11-light.subject.png"),
+    "windows-11-dark-mode-blue-stock-official-3840x2160-5630.jpg": ("win11-dark.jpg", "win11-dark.subject.png"),
+    "wp10(4).jpg": ("aesthetic-cat.jpg", "aesthetic-cat.subject.png"),
     "sebastian-svenson-d2w-_1LJioQ-unsplash.jpg": ("abstract-light.jpg", "abstract-light.subject.png"),
     "antony-sklivagkos-iTYShprNeRE-unsplash.jpg": ("mountain.jpg", "mountain.subject.png"),
 }
@@ -126,9 +129,16 @@ c = fix(c)
 json.dump(c, open(dst, "w"), indent=4, ensure_ascii=False)
 PY
 
-# ── Wallpapers (Unsplash, free licence) ──────────────────────────────────
+# ── Wallpapers ───────────────────────────────────────────────────────────
+WP="$HOME/Pictures/Wallparers"; TH="$HOME/Pictures/ThinnedWallparers"
+cp -f "$WP/windows-11-blue-stock-white-background-light-official-3840x2160-5616.jpg" "$WALL/win11-light.jpg"
+cp -f "$TH/windows-11-blue-stock-white-background-light-official-3840x2160-5616.png" "$WALL/win11-light.subject.png"
+cp -f "$WP/windows-11-dark-mode-blue-stock-official-3840x2160-5630.jpg" "$WALL/win11-dark.jpg"
+cp -f "$TH/windows-11-dark-mode-blue-stock-official-3840x2160-no-bg-preview (carve.photos).png" "$WALL/win11-dark.subject.png"
+cp -f "$WP/wp10(4).jpg" "$WALL/aesthetic-cat.jpg"
+cp -f "$TH/wp10(4)-no-bg-preview (carve.photos).png" "$WALL/aesthetic-cat.subject.png"
 cp -f "$HOME/Pictures/Wallparers/sebastian-svenson-d2w-_1LJioQ-unsplash.jpg" "$WALL/abstract-light.jpg"
-cp -f "$HOME/Downloads/sebastian-svenson-d2w-_1LJioQ-unsplash-no-bg-preview (carve.photos).png" "$WALL/abstract-light.subject.png"
+cp -f "$TH/sebastian-svenson-d2w-_1LJioQ-unsplash-no-bg-preview (carve.photos).png" "$WALL/abstract-light.subject.png"
 cp -f "$HOME/Pictures/Wallparers/antony-sklivagkos-iTYShprNeRE-unsplash.jpg" "$WALL/mountain.jpg"
 cp -f "$HOME/Downloads/antony-sklivagkos-iTYShprNeRE-unsplash-Photoroom.png" "$WALL/mountain.subject.png"
 

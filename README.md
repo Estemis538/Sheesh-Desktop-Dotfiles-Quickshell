@@ -32,7 +32,7 @@ cd Sheesh-Desktop-Dotfiles-Quickshell
 3. ставит шрифт Google Sans Flex;
 4. **сохраняет твои старые конфиги** в `~/.config/sheesh-backup-<дата>/` и копирует новые;
 5. включает NVIDIA-переменные, **только если у тебя видеокарта NVIDIA**;
-6. кладёт обои в `~/Pictures/Wallpapers/Sheesh/`;
+6. кладёт обои в `~/Pictures/Wallpapers/Sheesh/` — 5 пресетов эффекта глубины (обои + вырезанный объект `*.subject.png`): Windows 11 Light/Dark, Abstract Light, Aesthetic Cat, Mountain;
 7. при первом входе в Hyprland сам соберёт плагины (откроется терминал — `hyprpm` может спросить пароль) и сгенерирует цвета темы.
 
 Потом выйди из сессии и выбери **Hyprland** (или перезагрузись).
@@ -78,6 +78,7 @@ cp -a ~/.config/sheesh-backup-<дата>/* ~/.config/   # вернуть ста�
 
 - Шелл основан на [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) (illogical-impulse), GPL-3.0
 - Обои: фото [Sebastian Svenson](https://unsplash.com/photos/d2w-_1LJioQ) и [Antony Sklivagkos](https://unsplash.com/photos/iTYShprNeRE) с Unsplash ([лицензия Unsplash](https://unsplash.com/license))
+- Обои Windows 11 (светлые и тёмные) — © Microsoft; «AestheticCat» — автор неизвестен. Лежат здесь только для пресетов эффекта глубины; если вы правообладатель и против — напишите в Issues, уберу
 - Тексты песен — [LRCLIB](https://lrclib.net)
 - Шрифты часов — Google Fonts, [SIL OFL 1.1](https://openfontlicense.org)
 
@@ -109,4 +110,4 @@ backs up your existing configs to `~/.config/sheesh-backup-<date>/`, copies the 
 enables NVIDIA env vars only on NVIDIA GPUs, and on your first Hyprland login builds the plugins
 and generates the colour theme. Press `Super + /` for all keybinds.
 
-Licence: GPL-3.0 (derived from end-4/dots-hyprland). Wallpapers: Unsplash licence.
+Licence: GPL-3.0 (derived from end-4/dots-hyprland). Wallpapers: two from Unsplash (Unsplash licence); Windows 11 wallpapers © Microsoft and the "Aesthetic Cat" image (unknown author) are included only for the depth-effect presets and will be removed on request.
