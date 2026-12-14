@@ -21,14 +21,9 @@ QuickToggleModel {
             return;
         }
         GlobalStates.sidebarRightOpen = false;
-        delayedActionTimer.start();
-    }
-
-    Timer {
-        id: delayedActionTimer
-        interval: 300
-        repeat: false
-        onTriggered: Quickshell.execDetached([Directories.recordScriptPath])
+        // Delay runs inside the detached process: the sidebar content (and any Timer here)
+        // is unloaded when the sidebar closes, which used to cancel the action.
+        Quickshell.execDetached(["bash", "-c", "sleep 0.3; exec \"$1\"", "_", Directories.recordScriptPath]);
     }
 
     // Check whether wf-recorder is running, only while the sidebar is open

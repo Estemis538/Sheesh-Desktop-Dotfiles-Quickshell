@@ -30,11 +30,27 @@ Item {
     }
     readonly property bool hasLocation: single && firstItem !== null && (firstItem.kind === "file" || firstItem.kind === "folder")
 
+    // Which way the menu grew from the cursor (for the open animation's origin)
+    property bool openUp: false
+    property bool openLeft: false
+
     function openAt(mx, my, parentItem) {
         const p = parentItem.mapToItem(root.parent, mx, my);
+        // Usable area = screen minus the bar/dock space Hyprland reserves [left, top, right, bottom]
+        const r = root.iconLayer?.reserved ?? [0, 0, 0, 0];
+        const gap = 6;
+        const minX = (r[0] ?? 0) + gap, minY = (r[1] ?? 0) + gap;
+        const maxX = root.parent.width - (r[2] ?? 0) - gap;
+        const maxY = root.parent.height - (r[3] ?? 0) - gap;
+        const w = menuBackground.width, h = menuBackground.height;
+        // Not enough room below / to the right of the cursor → open upwards / to the left
+        root.openUp = p.y + h > maxY && p.y - h >= minY;
+        root.openLeft = p.x + w > maxX && p.x - w >= minX;
+        const x = root.openLeft ? p.x - w : p.x;
+        const y = root.openUp ? p.y - h : p.y;
+        root.x = Math.max(minX, Math.min(x, maxX - w));
+        root.y = Math.max(minY, Math.min(y, maxY - h));
         root.visible = true;
-        root.x = Math.max(0, Math.min(p.x, root.parent.width - root.width));
-        root.y = Math.max(0, Math.min(p.y, root.parent.height - root.height));
     }
 
     function close() {
@@ -68,7 +84,8 @@ Item {
 
         scale: root.visible ? 1 : 0.92
         opacity: root.visible ? 1 : 0
-        transformOrigin: Item.TopLeft
+        transformOrigin: root.openUp ? (root.openLeft ? Item.BottomRight : Item.BottomLeft)
+                                     : (root.openLeft ? Item.TopRight : Item.TopLeft)
         Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 

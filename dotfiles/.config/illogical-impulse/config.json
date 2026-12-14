@@ -814,10 +814,6 @@
                     },
                     {
                         "size": 1,
-                        "type": "idleInhibitor"
-                    },
-                    {
-                        "size": 1,
                         "type": "mic"
                     },
                     {
@@ -855,6 +851,18 @@
                     {
                         "size": 1,
                         "type": "screenRecord"
+                    },
+                    {
+                        "size": 1,
+                        "type": "colorPicker"
+                    },
+                    {
+                        "size": 1,
+                        "type": "notifications"
+                    },
+                    {
+                        "size": 1,
+                        "type": "musicRecognition"
                     }
                 ]
             },

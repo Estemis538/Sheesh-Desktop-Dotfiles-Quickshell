@@ -14,16 +14,9 @@ QuickToggleModel {
 
     mainAction: () => {
         GlobalStates.sidebarRightOpen = false;
-        delayedActionTimer.start();
+        // Delay runs inside the detached process: the sidebar content (and any Timer here)
+        // is unloaded when the sidebar closes, which used to cancel the action.
+        Quickshell.execDetached(["bash", "-c", "sleep 0.3; exec hyprpicker -a"]);
     }
-    Timer {
-        id: delayedActionTimer
-        interval: 300
-        repeat: false
-        onTriggered: {
-            Quickshell.execDetached(["hyprpicker", "-a"]);
-        }
-    }
-
     tooltipText: Translation.tr("Color picker")
 }

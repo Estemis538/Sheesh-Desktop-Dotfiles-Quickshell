@@ -14,16 +14,9 @@ QuickToggleModel {
 
     mainAction: () => {
         GlobalStates.sidebarRightOpen = false;
-        delayedActionTimer.start();
+        // Delay runs inside the detached process: the sidebar content (and any Timer here)
+        // is unloaded when the sidebar closes, which used to cancel the action.
+        Quickshell.execDetached(["bash", "-c", "sleep 0.3; exec qs -p \"$1\" ipc call region screenshot", "_", Quickshell.shellPath("")]);
     }
-    Timer {
-        id: delayedActionTimer
-        interval: 300
-        repeat: false
-        onTriggered: {
-            Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call", "region", "screenshot"]);
-        }
-    }
-
     tooltipText: Translation.tr("Screen snip")
 }
