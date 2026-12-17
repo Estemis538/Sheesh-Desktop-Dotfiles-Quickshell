@@ -117,3 +117,9 @@ noto-fonts-cjk
 
 # Session / services
 xdg-user-dirs
+
+# «Параметры» (system settings app): updates, sensors, polkit prompts, installer menu
+pacman-contrib
+lm_sensors
+polkit
+libnewt

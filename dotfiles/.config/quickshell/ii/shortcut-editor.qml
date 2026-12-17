@@ -31,7 +31,7 @@ ApplicationWindow {
 
     property string kind: {
         const k = Quickshell.env("QS_SHORTCUT_KIND") || "app";
-        return DesktopShortcuts.kinds.includes(k) ? k : "app";
+        return DesktopShortcuts.kinds.includes(k) || k === "template" ? k : "app";
     }
     property string target: ""
     property string iconSpec: ""
@@ -59,8 +59,10 @@ ApplicationWindow {
         { kind: "command", label: "Команда", icon: "terminal" },
         { kind: "folder", label: "Папка", icon: "folder" },
         { kind: "file", label: "Файл", icon: "description" },
-        { kind: "url", label: "Ссылка", icon: "link" }
+        { kind: "url", label: "Ссылка", icon: "link" },
+        { kind: "template", label: "Шаблоны", icon: "auto_awesome" }
     ]
+    readonly property bool isTemplate: kind === "template"
 
     readonly property string previewUrl: {
         DesktopEntries.applications.values; // re-evaluate once .desktop entries are loaded
@@ -254,7 +256,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
-                model: root.kindDefs
+                model: root.editing ? root.kindDefs.filter(d => d.kind !== "template") : root.kindDefs
                 delegate: Rectangle {
                     id: kindChip
                     required property var modelData
@@ -392,9 +394,107 @@ ApplicationWindow {
             }
         }
 
+        // ---- templates: one click puts them on the desktop ----
+        ColumnLayout {
+            visible: root.isTemplate
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 8
+            Label_ { text: "Нажмите на шаблон, чтобы добавить его на рабочий стол" }
+            Repeater {
+                model: DesktopShortcuts.templates
+                delegate: Rectangle {
+                    id: tpl
+                    required property var modelData
+                    readonly property bool active: modelData.kind === "trash" && DesktopShortcuts.showTrash && DesktopShortcuts.trashStyle === modelData.style
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 84
+                    radius: 14
+                    color: tplArea.containsMouse ? Appearance.colors.colLayer1Hover : root.cCard
+                    border.width: tpl.active ? 2 : 0
+                    border.color: root.cAccent
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 14
+                        Item {
+                            Layout.preferredWidth: 56
+                            Layout.preferredHeight: 56
+                            // hover shows the "file over the bin" look
+                            Image {
+                                anchors.fill: parent
+                                visible: tpl.modelData.icon !== ""
+                                source: tpl.modelData.icon === "" ? "" : "file://" + (tplArea.containsMouse && tpl.modelData.iconHover ? tpl.modelData.iconHover : tpl.modelData.icon)
+                                fillMode: Image.PreserveAspectFit
+                                sourceSize: Qt.size(112, 112)
+                                smooth: true
+                                mipmap: true
+                            }
+                            Image {
+                                anchors.fill: parent
+                                visible: tpl.modelData.icon === ""
+                                source: tpl.modelData.icon === "" ? (Quickshell.iconPath("folder-trash", true) || Quickshell.iconPath("user-trash", true)) : ""
+                                fillMode: Image.PreserveAspectFit
+                                sourceSize: Qt.size(112, 112)
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                text: tpl.modelData.title
+                                color: root.cText
+                                font.family: root.fontFamily
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: tpl.modelData.subtitle
+                                color: root.cSub
+                                font.family: root.fontFamily
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+                        }
+                        Text {
+                            text: tpl.active ? "На столе" : "Добавить"
+                            color: tpl.active ? root.cSub : root.cAccent
+                            font.family: root.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    MouseArea {
+                        id: tplArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (!DesktopShortcuts.loaded) return;
+                            DesktopShortcuts.addTemplate(tpl.modelData);
+                            DesktopShortcuts.flush();
+                            root.close();
+                        }
+                    }
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: "Корзина на рабочем столе может быть только одна: выбор шаблона меняет её вид."
+                color: root.cSub
+                font.family: root.fontFamily
+                font.pixelSize: 11
+            }
+            Item { Layout.fillHeight: true }
+        }
+
         // ---- target: command / folder / file / url ----
         ColumnLayout {
-            visible: root.kind !== "app"
+            visible: root.kind !== "app" && !root.isTemplate
             Layout.fillWidth: true
             spacing: 6
 
@@ -423,10 +523,11 @@ ApplicationWindow {
             }
         }
 
-        Item { visible: root.kind !== "app"; Layout.fillHeight: true }
+        Item { visible: root.kind !== "app" && !root.isTemplate; Layout.fillHeight: true }
 
         // Name
         ColumnLayout {
+            visible: !root.isTemplate
             Layout.fillWidth: true
             spacing: 6
             Label_ { text: "Название" }
@@ -440,6 +541,7 @@ ApplicationWindow {
 
         // Icon
         ColumnLayout {
+            visible: !root.isTemplate
             Layout.fillWidth: true
             spacing: 6
             Label_ { text: "Иконка (необязательно)" }
@@ -470,6 +572,7 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
             Btn { text: "Отмена"; onClicked: root.close() }
             Btn {
+                visible: !root.isTemplate
                 primary: true
                 text: root.editing ? "Сохранить" : "Создать"
                 enabled: root.canSave && DesktopShortcuts.loaded

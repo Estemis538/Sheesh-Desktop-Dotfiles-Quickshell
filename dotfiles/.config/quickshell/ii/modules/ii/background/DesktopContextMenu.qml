@@ -98,10 +98,10 @@ Item {
             }
 
             DesktopContextMenuItem {
-                menuIconName: "widgets"
-                menuLabel: "Менеджер виджетов"
+                menuIconName: "dashboard_customize"
+                menuLabel: "Настроить виджеты"
                 onItemClicked: {
-                    Quickshell.execDetached(["bash", "-c", "~/.config/quickshell/open-widget-manager.sh"])
+                    DesktopWidgets.enterEdit(QsWindow.window?.screen?.name ?? "")
                     root.close()
                 }
             }

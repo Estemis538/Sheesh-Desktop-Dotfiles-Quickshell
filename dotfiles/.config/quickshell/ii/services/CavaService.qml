@@ -14,7 +14,8 @@ Singleton {
     property bool active: false
 
     // Only run CAVA when there's an active player playing
-    property bool shouldRun: active && MprisController.isPlaying
+    property int users: 0 // desktop widgets using the visualizer (refcount, independent of `active`)
+    property bool shouldRun: (active || users > 0) && MprisController.isPlaying
 
     Process {
         id: cavaProc

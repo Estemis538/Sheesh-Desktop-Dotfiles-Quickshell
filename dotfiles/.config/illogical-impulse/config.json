@@ -145,7 +145,7 @@
             "dateGap": -62,
             "dateScale": 0.09,
             "editMode": false,
-            "enable": true,
+            "enable": false,
             "font": "leaguegothic",
             "foregroundPath": "__HOME__/Pictures/Wallpapers/Sheesh/mountain.subject.png",
             "gradientPreset": "sunset",
@@ -339,8 +339,56 @@
         },
         "thumbnailPath": "",
         "wallpaperPath": "__HOME__/Pictures/Wallpapers/Sheesh/mountain.jpg",
+        "widgetGallery": {
+            "favorites": [],
+            "lastCategory": "clock",
+            "order": [
+                "squareClock",
+                "clock",
+                "weatherCard:small",
+                "weatherCard:wide",
+                "screenTime",
+                "weather",
+                "music",
+                "musicWaves",
+                "photo:new:small",
+                "photo:mxrt10zdoq",
+                "photo:new:wide",
+                "photo:new:tall",
+                "photo:new:large",
+                "inst:new:analogClock",
+                "desktopHub",
+                "inst:new:worldClock",
+                "inst:new:calendar",
+                "inst:new:countdown",
+                "inst:new:pomodoro",
+                "inst:new:sun",
+                "inst:new:nowPlaying",
+                "inst:new:vinyl",
+                "inst:new:visualizer",
+                "inst:new:volume",
+                "inst:new:slideshow",
+                "inst:new:polaroid",
+                "inst:new:cpu",
+                "inst:new:memory",
+                "inst:new:disk",
+                "inst:new:systemMonitor",
+                "inst:new:network",
+                "inst:new:battery",
+                "inst:new:gpu",
+                "inst:new:systemInfo",
+                "inst:new:todo",
+                "inst:mxqeadtlhl",
+                "inst:new:sticky",
+                "obsidianNotes",
+                "photo:mxqe81tkdi",
+                "inst:mxqe9yxpnl",
+                "inst:mxqgx4ueha"
+            ]
+        },
         "widgets": {
             "clock": {
+                "allWorkspaces": true,
                 "cookie": {
                     "aiStyling": false,
                     "constantlyRotate": false,
@@ -371,7 +419,7 @@
                 },
                 "draggable": false,
                 "enable": false,
-                "placementStrategy": "leastBusy",
+                "placementStrategy": "free",
                 "quote": {
                     "enable": true,
                     "text": "Работай Estemis1"
@@ -379,8 +427,9 @@
                 "showOnlyWhenLocked": false,
                 "style": "digital",
                 "styleLocked": "cookie",
-                "x": 1430.5,
-                "y": 257
+                "workspaces": "1,2,3,4,5,6,7,8,9,10",
+                "x": 826,
+                "y": 35
             },
             "desktopHub": {
                 "allWorkspaces": true,
@@ -411,9 +460,57 @@
                 "widgetHeight": 560,
                 "widgetWidthPercent": 41,
                 "workspaces": "1,2,3,4,5,6,7,8,9,10",
-                "x": 564.5446559952499,
-                "y": 224.05153339732735
+                "x": 711,
+                "y": 52
             },
+            "instances": [
+                {
+                    "allWorkspaces": true,
+                    "enable": true,
+                    "id": "mxqe8ladqq",
+                    "opts": {
+                        "theme": "light"
+                    },
+                    "size": "small",
+                    "type": "countdown",
+                    "workspaces": "1,2,3,4,5,6,7,8,9,10",
+                    "x": 1289,
+                    "y": 765
+                },
+                {
+                    "enable": true,
+                    "id": "mxqe94lpmw",
+                    "opts": {
+                        "theme": "dark"
+                    },
+                    "size": "medium",
+                    "type": "vinyl",
+                    "x": 863,
+                    "y": 765
+                },
+                {
+                    "enable": true,
+                    "id": "mxqe9pxplw",
+                    "opts": {
+                        "theme": "dark"
+                    },
+                    "size": "small",
+                    "type": "disk",
+                    "x": 48,
+                    "y": 765
+                },
+                {
+                    "enable": true,
+                    "id": "mxqe9u662t",
+                    "opts": {
+                        "theme": "dark"
+                    },
+                    "size": "medium",
+                    "type": "network",
+                    "x": 479,
+                    "y": 765
+                }
+            ],
             "music": {
                 "albumArtRadius": 13,
                 "allWorkspaces": true,
@@ -431,10 +528,11 @@
                 "widgetHeight": 116,
                 "widgetWidth": 420,
                 "workspaces": "10,9,8,7,6,5",
-                "x": 112.88671875,
-                "y": 653.7109375
+                "x": 778,
+                "y": 334
             },
             "musicWaves": {
+                "allWorkspaces": true,
                 "color1": "",
                 "color2": "#ff4f8b",
                 "color3": "#9b5cff",
@@ -450,6 +548,7 @@
                 "titleSize": 17,
                 "widgetHeight": 190,
                 "widgetWidth": 800,
+                "workspaces": "1,2,3,4,5,6,7,8,9,10",
                 "x": 642.8571907448253,
                 "y": 849.1340997050592
             },
@@ -465,9 +564,10 @@
                 "widgetHeight": 420,
                 "widgetWidth": 340,
                 "workspaces": "1,2,3,4,5,6,7,8,9,10",
-                "x": 1513.8013028971848,
-                "y": 44.86472349157973
+                "x": 1524,
+                "y": 34
             },
+            "photos": [],
             "screenTime": {
                 "allWorkspaces": true,
                 "borderRadius": 16,
@@ -479,16 +579,48 @@
                 "widgetHeight": 440,
                 "widgetWidth": 340,
                 "workspaces": "1,2,3,4,5,6,7,8,9,10",
-                "x": 1512.7299521032783,
-                "y": 519.4687133268985
+                "x": 1524,
+                "y": 525
+            },
+            "squareClock": {
+                "allWorkspaces": true,
+                "borderRadius": 38,
+                "draggable": true,
+                "enable": false,
+                "placementStrategy": "free",
+                "secondsTicks": true,
+                "showDate": false,
+                "size": 170,
+                "theme": "light",
+                "use24h": true,
+                "workspaces": "1,2,3,4,5,6,7,8,9,10",
+                "x": 872,
+                "y": 98
             },
             "weather": {
+                "allWorkspaces": true,
                 "customColor": "",
                 "draggable": true,
                 "enable": false,
                 "placementStrategy": "free",
+                "workspaces": "1,2,3,4,5,6,7,8,9,10",
                 "x": 1599.474743105607,
                 "y": 40.848845648850954
+            },
+            "weatherCard": {
+                "allWorkspaces": true,
+                "borderRadius": 26,
+                "cityLabel": "",
+                "draggable": true,
+                "enable": false,
+                "hours": 6,
+                "opacity": 1,
+                "placementStrategy": "free",
+                "size": "wide",
+                "theme": "auto",
+                "workspaces": "1,2,3,4,5,6,7,8,9,10",
+                "x": 865.36328125,
+                "y": 283.2421875
             }
         }
     },
@@ -863,6 +995,10 @@
                     {
                         "size": 1,
                         "type": "musicRecognition"
+                    },
+                    {
+                        "size": 1,
+                        "type": "idleInhibitor"
                     }
                 ]
             },

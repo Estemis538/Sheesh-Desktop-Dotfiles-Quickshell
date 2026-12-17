@@ -23,6 +23,10 @@ import qs.modules.ii.background.widgets.musicWaves
 import qs.modules.ii.background.widgets.hub
 import qs.modules.ii.background.widgets.obsidianNotes
 import qs.modules.ii.background.widgets.screenTime
+import qs.modules.ii.background.widgets.squareClock
+import qs.modules.ii.background.widgets.weatherCard
+import qs.modules.ii.background.widgets.photo
+import qs.modules.ii.background.widgets.mac
 
 Variants {
     id: root
@@ -36,7 +40,23 @@ Variants {
         // Hide when fullscreen
         property list<HyprlandWorkspace> workspacesForMonitor: Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor.name)
         property var activeWorkspaceWithFullscreen: workspacesForMonitor.filter(workspace => ((workspace.toplevels.values.filter(window => window.wayland?.fullscreen)[0] != undefined) && workspace.active))[0]
-        visible: GlobalStates.screenLocked || (!(activeWorkspaceWithFullscreen != undefined)) || !Config?.options.background.hideWhenFullscreen
+        visible: GlobalStates.screenLocked || editHere || (!(activeWorkspaceWithFullscreen != undefined)) || !Config?.options.background.hideWhenFullscreen
+
+        // Widget edit mode ("Настроить виджеты") on this screen: the desktop is raised above
+        // windows so widgets can be arranged and the gallery sheet is shown.
+        readonly property bool editHere: DesktopWidgets.editMode && DesktopWidgets.editScreen === modelData.name && !GlobalStates.screenLocked
+        Connections {
+            target: GlobalStates
+            function onScreenLockedChanged() { if (GlobalStates.screenLocked) DesktopWidgets.exitEdit(); }
+        }
+        function shownOnWorkspace(c) {
+            if (!c || !c.enable) return false;
+            if (c.allWorkspaces === undefined || c.allWorkspaces) return true;
+            const activeWs = bgRoot.monitor.activeWorkspace?.id;
+            if (activeWs === undefined) return false;
+            const wsList = (c.workspaces || "").split(",").map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+            return wsList.indexOf(activeWs) !== -1;
+        }
 
         // Workspaces
         property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
@@ -80,11 +100,12 @@ Variants {
         // Layer props
         screen: modelData
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: (GlobalStates.screenLocked && !scaleAnim.running) ? WlrLayer.Overlay : WlrLayer.Bottom
+        WlrLayershell.layer: ((GlobalStates.screenLocked && !scaleAnim.running) || editHere) ? WlrLayer.Overlay : WlrLayer.Bottom
         // WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.namespace: "quickshell:background"
         // On-demand keyboard focus lets desktop icons take Enter/Delete/F2/Ctrl+A after a click.
-        WlrLayershell.keyboardFocus: (shortcutsGrid.visible && shortcutsGrid.active && !GlobalStates.screenLocked)
+        WlrLayershell.keyboardFocus: editHere ? WlrKeyboardFocus.Exclusive
+            : (shortcutsGrid.visible && shortcutsGrid.active && !GlobalStates.screenLocked)
             ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         anchors {
             top: true
@@ -288,7 +309,7 @@ Variants {
                 reserved: HyprlandData.monitors.find(m => m.name === bgRoot.modelData.name)?.reserved ?? [0, 0, 0, 0]
                 opacity: (GlobalStates.screenLocked || !DesktopShortcuts.showShortcuts || Config.options.background.hideDesktop) ? 0 : 1
                 visible: opacity > 0
-                enabled: !GlobalStates.screenLocked
+                enabled: !GlobalStates.screenLocked && !bgRoot.editHere
                 Behavior on opacity { NumberAnimation { duration: 200 } }
                 onDesktopMenuRequested: (x, y) => {
                     contextMenu.x = x
@@ -312,10 +333,27 @@ Variants {
                 iconLayer: shortcutsGrid
             }
 
+            // Edit mode: dim the desktop a little; a click on empty space finishes editing
+            Rectangle {
+                anchors.fill: parent
+                color: "black"
+                opacity: bgRoot.editHere ? 0.18 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: bgRoot.editHere
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: DesktopWidgets.exitEdit()
+                }
+            }
+
             WidgetCanvas {
                 id: widgetCanvas
+                // a widget dragged towards the gallery is drawn above it
+                z: DesktopWidgets.desktopDragging && bgRoot.editHere ? 60 : 0
                 // "Скрыть всё" in the desktop menu: widgets disappear together with their hitboxes
-                opacity: Config.options.background.hideDesktop ? 0 : 1
+                opacity: (Config.options.background.hideDesktop && !bgRoot.editHere) ? 0 : 1
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: 200 } }
                 // The canvas spans the whole screen above the desktop icons: it must not
@@ -350,7 +388,96 @@ Variants {
                 }
 
                 FadeLoader {
-                    shown: Config.options.background.widgets.weather.enable
+                    shown: bgRoot.shownOnWorkspace(Config.options.background.widgets.squareClock)
+                    sourceComponent: SquareClockWidget {
+                        screenWidth: bgRoot.screen.width
+                        screenHeight: bgRoot.screen.height
+                        scaledScreenWidth: bgRoot.screen.width
+                        scaledScreenHeight: bgRoot.screen.height
+                        wallpaperScale: 1
+                    }
+                }
+
+                FadeLoader {
+                    shown: bgRoot.shownOnWorkspace(Config.options.background.widgets.weatherCard)
+                    sourceComponent: WeatherCardWidget {
+                        screenWidth: bgRoot.screen.width
+                        screenHeight: bgRoot.screen.height
+                        scaledScreenWidth: bgRoot.screen.width
+                        scaledScreenHeight: bgRoot.screen.height
+                        wallpaperScale: 1
+                    }
+                }
+
+                // Photo frames: a ListModel keyed by id so frames are not rebuilt on every edit
+                ListModel { id: photoModel }
+                function syncPhotos() {
+                    const ids = DesktopWidgets.photos.map(p => p.id);
+                    for (let i = photoModel.count - 1; i >= 0; i--)
+                        if (ids.indexOf(photoModel.get(i).pid) === -1) photoModel.remove(i);
+                    for (const id of ids) {
+                        let found = false;
+                        for (let i = 0; i < photoModel.count; i++) if (photoModel.get(i).pid === id) { found = true; break; }
+                        if (!found) photoModel.append({ pid: id });
+                    }
+                }
+                Connections {
+                    target: DesktopWidgets
+                    function onPhotosChanged() { widgetCanvas.syncPhotos(); }
+                }
+                Component.onCompleted: { syncPhotos(); syncInstances(); }
+                Repeater {
+                    model: photoModel
+                    delegate: FadeLoader {
+                        id: photoDelegate
+                        required property string pid
+                        shown: bgRoot.shownOnWorkspace(DesktopWidgets.photoById(pid))
+                        sourceComponent: PhotoWidget {
+                            photoId: photoDelegate.pid
+                            screenWidth: bgRoot.screen.width
+                            screenHeight: bgRoot.screen.height
+                            scaledScreenWidth: bgRoot.screen.width
+                            scaledScreenHeight: bgRoot.screen.height
+                            wallpaperScale: 1
+                        }
+                    }
+                }
+
+                // macOS-like widgets (instances), keyed by id like the photo frames
+                ListModel { id: instModel }
+                function syncInstances() {
+                    const ids = DesktopWidgets.instances.map(p => p.id);
+                    for (let i = instModel.count - 1; i >= 0; i--)
+                        if (ids.indexOf(instModel.get(i).iid) === -1) instModel.remove(i);
+                    for (const id of ids) {
+                        let found = false;
+                        for (let i = 0; i < instModel.count; i++) if (instModel.get(i).iid === id) { found = true; break; }
+                        if (!found) instModel.append({ iid: id });
+                    }
+                }
+                Connections {
+                    target: DesktopWidgets
+                    function onInstancesChanged() { widgetCanvas.syncInstances(); }
+                }
+                Repeater {
+                    model: instModel
+                    delegate: FadeLoader {
+                        id: instDelegate
+                        required property string iid
+                        shown: bgRoot.shownOnWorkspace(DesktopWidgets.instanceById(iid))
+                        sourceComponent: InstanceWidget {
+                            instId: instDelegate.iid
+                            screenWidth: bgRoot.screen.width
+                            screenHeight: bgRoot.screen.height
+                            scaledScreenWidth: bgRoot.screen.width
+                            scaledScreenHeight: bgRoot.screen.height
+                            wallpaperScale: 1
+                        }
+                    }
+                }
+
+                FadeLoader {
+                    shown: bgRoot.shownOnWorkspace(Config.options.background.widgets.weather)
                     sourceComponent: WeatherWidget {
                         screenWidth: bgRoot.screen.width
                         screenHeight: bgRoot.screen.height
@@ -361,7 +488,7 @@ Variants {
                 }
 
                 FadeLoader {
-                    shown: Config.options.background.widgets.clock.enable
+                    shown: bgRoot.shownOnWorkspace(Config.options.background.widgets.clock)
                     sourceComponent: ClockWidget {
                         screenWidth: bgRoot.screen.width
                         screenHeight: bgRoot.screen.height
@@ -373,15 +500,7 @@ Variants {
                 }
 
                 FadeLoader {
-                    shown: {
-                        let c = Config.options.background.widgets.music
-                        if (!c || !c.enable) return false
-                        if (c.allWorkspaces) return true
-                        let activeWs = bgRoot.monitor.activeWorkspace?.id
-                        if (activeWs === undefined) return false
-                        let wsList = (c.workspaces || "").split(",").map(s => parseInt(s.trim())).filter(n => !isNaN(n))
-                        return wsList.indexOf(activeWs) !== -1
-                    }
+                    shown: bgRoot.shownOnWorkspace(Config.options.background.widgets.music)
                     sourceComponent: MusicWidget {
                         screenWidth: bgRoot.screen.width
                         screenHeight: bgRoot.screen.height
@@ -392,7 +511,7 @@ Variants {
                 }
 
                 FadeLoader {
-                    shown: Config.options.background.widgets.musicWaves.enable
+                    shown: bgRoot.shownOnWorkspace(Config.options.background.widgets.musicWaves)
                     sourceComponent: MusicWavesWidget {
                         pinOffsetX: -widgetCanvas.x
                         pinOffsetY: -widgetCanvas.y
@@ -405,15 +524,7 @@ Variants {
                 }
 
                 FadeLoader {
-                    shown: {
-                        let c = Config.options.background.widgets.obsidianNotes
-                        if (!c || !c.enable) return false
-                        if (c.allWorkspaces) return true
-                        let activeWs = bgRoot.monitor.activeWorkspace?.id
-                        if (activeWs === undefined) return false
-                        let wsList = (c.workspaces || "").split(",").map(s => parseInt(s.trim())).filter(n => !isNaN(n))
-                        return wsList.indexOf(activeWs) !== -1
-                    }
+                    shown: bgRoot.shownOnWorkspace(Config.options.background.widgets.obsidianNotes)
                     sourceComponent: ObsidianNotesWidget {
                         screenWidth: bgRoot.screen.width
                         screenHeight: bgRoot.screen.height
@@ -424,15 +535,7 @@ Variants {
                 }
 
                 FadeLoader {
-                    shown: {
-                        let c = Config.options.background.widgets.screenTime
-                        if (!c || !c.enable) return false
-                        if (c.allWorkspaces) return true
-                        let activeWs = bgRoot.monitor.activeWorkspace?.id
-                        if (activeWs === undefined) return false
-                        let wsList = (c.workspaces || "").split(",").map(s => parseInt(s.trim())).filter(n => !isNaN(n))
-                        return wsList.indexOf(activeWs) !== -1
-                    }
+                    shown: bgRoot.shownOnWorkspace(Config.options.background.widgets.screenTime)
                     sourceComponent: ScreenTimeWidget {
                         screenWidth: bgRoot.screen.width
                         screenHeight: bgRoot.screen.height
@@ -443,15 +546,7 @@ Variants {
                 }
 
                 FadeLoader {
-                    shown: {
-                        let c = Config.options.background.widgets.desktopHub
-                        if (!c || !c.enable) return false
-                        if (c.allWorkspaces) return true
-                        let activeWs = bgRoot.monitor.activeWorkspace?.id
-                        if (activeWs === undefined) return false
-                        let wsList = (c.workspaces || "").split(",").map(s => parseInt(s.trim())).filter(n => !isNaN(n))
-                        return wsList.indexOf(activeWs) !== -1
-                    }
+                    shown: bgRoot.shownOnWorkspace(Config.options.background.widgets.desktopHub)
                     sourceComponent: DesktopHubWidget {
                         screenWidth: bgRoot.screen.width
                         screenHeight: bgRoot.screen.height
@@ -469,8 +564,29 @@ Variants {
                 depthLayer: depthLayer
             }
 
+            // Edit mode: dims the desktop and slides the widget gallery up
+            WidgetGallery {
+                id: widgetGallery
+                anchors.fill: parent
+                z: 50
+                screenName: bgRoot.modelData.name
+                canvas: widgetCanvas
+                blurSource: wallpaper
+            }
+
+            // alignment lines + real-size outline while a widget is dragged
+            WidgetGuideOverlay {
+                z: 150
+                x: widgetCanvas.x
+                y: widgetCanvas.y
+                width: widgetCanvas.width
+                height: widgetCanvas.height
+            }
+
             WidgetContextMenu {
                 id: widgetMenu
+                z: 200
+                screenName: bgRoot.modelData.name
             }
             Connections {
                 target: GlobalStates

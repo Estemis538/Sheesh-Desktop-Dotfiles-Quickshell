@@ -241,3 +241,14 @@ if hl.plugin.hyprbars then
         ["hyprbars:no_bar"] = true,
     })
 end
+
+-- Окно «Виджеты» (менеджер виджетов): плавающее, по центру, сплошной фон без размытия
+hl.window_rule({
+  match = {
+    class = "org.quickshell",
+    title = "^(Виджеты)$",
+  },
+  float = true,
+  center = true,
+  no_blur = true,
+})

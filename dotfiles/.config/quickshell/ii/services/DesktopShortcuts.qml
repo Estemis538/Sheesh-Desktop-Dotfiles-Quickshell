@@ -26,7 +26,7 @@ import Qt.labs.folderlistmodel
  * comes from `metrics` here — the view never hardcodes sizes.
  *
  * File: ~/.local/state/quickshell/user/desktop_shortcuts.json
- *   { version: 2, iconSize, showShortcuts, singleClick, screen,
+ *   { version: 3, iconSize, showShortcuts, singleClick, screen,
  *     shortcuts: [{ id, kind, name, icon, target, col, row }] }
  * Version-1 files ({gridSize, isFolder, command}) are migrated on load.
  */
@@ -34,17 +34,36 @@ Singleton {
     id: root
 
     // ---------- settings ----------
-    // 0 = small, 1 = medium, 2 = large, 3 = huge
-    property int iconSize: 1
+    // 0 = medium, 1 = large, 2 = huge
+    property int iconSize: 0
     property bool showShortcuts: true
     property bool singleClick: false
     property bool showTrash: true
+    // Recycle bin look: "popcat" (closed cat, opens its mouth when something is dragged over it) | "classic"
+    property string trashStyle: "popcat"
+    readonly property string popcatClosed: Quickshell.shellPath("assets/images/trash/popcat-closed.png")
+    readonly property string popcatOpen: Quickshell.shellPath("assets/images/trash/popcat-open.png")
+    // Shortcut templates shown in the "create shortcut" window (one click adds them)
+    readonly property var templates: [
+        { id: "trash-popcat", kind: "trash", style: "popcat", title: "Корзина Pop Cat", subtitle: "Открывает рот, когда к ней подносят файл", icon: popcatClosed, iconHover: popcatOpen },
+        { id: "trash-classic", kind: "trash", style: "classic", title: "Корзина", subtitle: "Обычная иконка корзины", icon: "", iconHover: "" },
+    ]
+    /** Put the recycle bin on the desktop with the given look (there is only ever one). */
+    function addTemplate(t) {
+        if (t.kind === "trash") {
+            trashStyle = t.style;
+            showTrash = true;
+            if (hasLayer) _ensureTrash();
+            save();
+        }
+    }
+    // Corner badges on shortcuts (arrow / globe / link).
+    property bool showBadges: true
     // Output name the icons live on; "" = first screen.
     property string screen: ""
     property bool loaded: false
 
     readonly property var sizePresets: [
-        { label: "Мелкие",  icon: 32, font: 11, cellW: 80,  cellH: 82 },
         { label: "Средние", icon: 48, font: 12, cellW: 96,  cellH: 102 },
         { label: "Крупные", icon: 64, font: 13, cellW: 112, cellH: 122 },
         { label: "Огромные", icon: 96, font: 14, cellW: 144, cellH: 158 }
@@ -84,11 +103,28 @@ Singleton {
         save();
     }
 
-    function widgetBlocks(name) {
-        const c = Config.options?.background?.widgets?.[name];
-        if (!c || !c.enable) return false;
-        if (name === "clock" && c.showOnlyWhenLocked) return false;
-        return true;
+    // Which reported widgets are enabled, worked out once per config change.
+    // (Reading Config from JS is slow: the spot search used to do it thousands of times per drag.)
+    readonly property var _blocksMap: {
+        const out = {};
+        const w = Config.options?.background?.widgets;
+        if (!w) return out;
+        for (const i of (w.instances ?? [])) if (i.enable) out["w_" + i.id] = true;
+        for (const p of (w.photos ?? [])) if (p.enable) out["photo_" + p.id] = true;
+        for (const k of Object.keys(widgetRects)) {
+            if (k.startsWith("w_") || k.startsWith("photo_")) continue;
+            const c = w[k];
+            if (c && c.enable && !(k === "clock" && c.showOnlyWhenLocked)) out[k] = true;
+        }
+        return out;
+    }
+    function widgetBlocks(name) { return _blocksMap[name] === true; }
+    /** Rects of the enabled widgets other than `name` */
+    function _otherRects(name) {
+        const out = [];
+        const map = _blocksMap;
+        for (const k of Object.keys(widgetRects)) if (k !== name && map[k]) out.push(widgetRects[k]);
+        return out;
     }
 
     // Set of "c,r" cells covered by enabled widgets. A cell counts as covered when
@@ -112,6 +148,116 @@ Singleton {
     onBlockedCellsChanged: fitTimer.restart()
 
     function isBlocked(col, row) { return blockedCells[col + "," + row] === true; }
+
+    // ---------- desktop space limit ----------
+    // Nothing may be put on the desktop when there is no room left for it:
+    // widgets can't overlap each other and must always leave enough cells for all icons;
+    // a new icon needs a free cell. Otherwise the user is told to remove something first.
+    signal noSpace(string what)
+    property real _lastWarn: 0
+    function warnNoSpace(what) {
+        noSpace(what);
+        const now = Date.now();
+        if (now - _lastWarn < 1500) return;
+        _lastWarn = now;
+        Quickshell.execDetached(["notify-send", "-a", "Рабочий стол", "-i", "dialog-warning",
+            "Нет места на рабочем столе", "Чтобы добавить " + what + ", сначала уберите что-нибудь со стола."]);
+    }
+    function _rectCells(r, set) {
+        const c0 = Math.floor((r.x - gridOriginX + cellW * 0.2) / cellW);
+        const c1 = Math.floor((r.x + r.w - gridOriginX - cellW * 0.2) / cellW);
+        const r0 = Math.floor((r.y - gridOriginY + cellH * 0.2) / cellH);
+        const r1 = Math.floor((r.y + r.h - gridOriginY - cellH * 0.2) / cellH);
+        for (let c = Math.max(0, c0); c <= Math.min(gridCols - 1, c1); c++)
+            for (let rr = Math.max(0, r0); rr <= Math.min(gridRows - 1, r1); rr++)
+                set[c + "," + rr] = true;
+    }
+    function desktopIconCount() {
+        let n = 0;
+        for (let i = 0; i < lm.count; i++) if (lm.get(i).inGroup === "") n++;
+        return n;
+    }
+    function _hasFreeCell(taken) {
+        for (let c = 0; c < gridCols; c++)
+            for (let r = 0; r < gridRows; r++)
+                if (!taken[_key(c, r)]) return true;
+        return false;
+    }
+    function freeCellCount(taken) {
+        let n = 0;
+        for (let c = 0; c < gridCols; c++)
+            for (let r = 0; r < gridRows; r++)
+                if (!taken[_key(c, r)]) n++;
+        return n;
+    }
+    // Area widgets may occupy: the visible desktop work area (not under the bar/dock).
+    readonly property var workArea: ({
+        x: 0, y: 0,
+        w: gridOriginX * 2 + gridCols * cellW,
+        h: gridOriginY + gridRows * cellH + margin
+    })
+    readonly property int widgetGap: 8
+    /** Would widget `name` at rect r hit another widget? */
+    function widgetCollides(name, r) {
+        const g = widgetGap;
+        for (const k of Object.keys(widgetRects)) {
+            if (k === name || !widgetBlocks(k)) continue;
+            const o = widgetRects[k];
+            if (r.x < o.x + o.w + g && r.x + r.w + g > o.x && r.y < o.y + o.h + g && r.y + r.h + g > o.y) return true;
+        }
+        return false;
+    }
+    /** Would all icons still have a cell if widget `name` had rect r? */
+    function iconsFitWith(name, r) {
+        if (!hasLayer) return true;
+        const set = {};
+        for (const k of Object.keys(widgetRects))
+            if (k !== name && widgetBlocks(k)) _rectCells(widgetRects[k], set);
+        _rectCells(r, set);
+        return freeCellCount(set) >= desktopIconCount();
+    }
+    function widgetSpotOk(name, r) {
+        const a = workArea;
+        if (r.x < a.x || r.y < a.y || r.x + r.w > Math.max(a.x + a.w, r.w) || r.y + r.h > Math.max(a.y + a.h, r.h)) return false;
+        return !widgetCollides(name, r) && iconsFitWith(name, r);
+    }
+    /** Free spot for a w×h widget closest to (px,py), or null when the desktop is full. */
+    function findWidgetSpot(name, w, h, px, py) {
+        const a = workArea;
+        w = Math.round(w); h = Math.round(h);
+        const want = { x: Math.round(px), y: Math.round(py), w: w, h: h };
+        if (widgetSpotOk(name, want)) return { x: want.x, y: want.y };
+        const maxX = a.x + a.w - w, maxY = a.y + a.h - h;
+        if (maxX < a.x || maxY < a.y) return null;
+        // everything that doesn't depend on the candidate is computed once
+        const others = _otherRects(name);
+        const gp = widgetGap;
+        const hits = (x, y) => {
+            for (const o of others)
+                if (x < o.x + o.w + gp && x + w + gp > o.x && y < o.y + o.h + gp && y + h + gp > o.y) return true;
+            return false;
+        };
+        const base = {};
+        for (const o of others) _rectCells(o, base);
+        const need = desktopIconCount();
+        const fits = (x, y) => {
+            if (!hasLayer) return true;
+            const set = Object.assign({}, base);
+            _rectCells({ x: x, y: y, w: w, h: h }, set);
+            return freeCellCount(set) >= need;
+        };
+        const step = 16;
+        const cand = [];
+        for (let y = a.y; y <= maxY; y += step)
+            for (let x = a.x; x <= maxX; x += step)
+                if (!hits(x, y)) cand.push({ x: x, y: y, d: (x - px) * (x - px) + (y - py) * (y - py) });
+        // also try the clamped wanted spot itself
+        cand.push({ x: Math.max(a.x, Math.min(maxX, want.x)), y: Math.max(a.y, Math.min(maxY, want.y)), d: -1 });
+        cand.sort((p, q) => p.d - q.d);
+        for (const c of cand)
+            if (!hits(c.x, c.y) && fits(c.x, c.y)) return { x: c.x, y: c.y };
+        return null;
+    }
 
     readonly property alias model: lm
     readonly property int count: lm.count
@@ -169,6 +315,11 @@ Singleton {
     function _ensureTrash() {
         const id = trashId();
         if (showTrash && id === "") {
+            if (hasLayer && !_hasFreeCell(_occupied())) {
+                showTrash = false;
+                warnNoSpace("корзину");
+                return true;
+            }
             const p = _nearestFree(0, 0, _occupied());
             lm.append({ sid: "trash", kind: "trash", name: "Корзина", icon: "", target: "trash:/", col: p.col, row: p.row, inGroup: "" });
             return true;
@@ -180,14 +331,69 @@ Singleton {
         return false;
     }
 
-    /** Move local files to the system trash (same trash Dolphin shows; restorable there). */
+    // ---------- protected places (never go to the trash from the desktop) ----------
+    readonly property string homeDir: Quickshell.env("HOME")
+    // Standard home folders (English and Russian names)
+    readonly property var protectedHomeDirs: ["Desktop", "Downloads", "Documents", "Pictures", "Music", "Videos", "Templates", "Public",
+        "Рабочий стол", "Загрузки", "Документы", "Изображения", "Музыка", "Видео", "Шаблоны", "Общедоступные"]
+    function _cleanPath(p) {
+        p = String(p || "");
+        if (p.startsWith("file://")) p = decodeURIComponent(p.substring(7));
+        if (p === "~" || p.startsWith("~/")) p = homeDir + p.substring(1);
+        p = p.replace(/\/+/g, "/");
+        while (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+        return p;
+    }
+    /** True for anything that must not be thrown away by accident:
+     *  everything outside the home folder (system), the home folder itself,
+     *  its standard folders (Desktop, Downloads, ...) and hidden folders (.config, ...). */
+    function isProtectedPath(path) {
+        const p = _cleanPath(path);
+        if (!p.startsWith("/") || /(^|\/)\.\.?(\/|$)/.test(p)) return true;
+        if (!p.startsWith(homeDir + "/")) return true;
+        const rel = p.substring(homeDir.length + 1);
+        const top = rel.split("/")[0];
+        if (top.startsWith(".")) return true;
+        if (rel === top && protectedHomeDirs.includes(top)) return true;
+        return false;
+    }
+    function _shortName(p) {
+        p = _cleanPath(p);
+        return p === homeDir ? "~" : (p.split("/").pop() || p);
+    }
+    function _warnProtected(names, what) {
+        Quickshell.execDetached(["notify-send", "-a", "Рабочий стол", "-i", "dialog-warning",
+            "Нельзя в корзину", names.join(", ") + ": " + what]);
+    }
+
+    /** Move local files to the system trash (same trash Dolphin shows; restorable there).
+     *  Protected places are skipped with a notification. */
     function trashFiles(paths) {
-        if (!paths.length) return;
-        Quickshell.execDetached(["kioclient", "move"].concat(paths).concat(["trash:/"]));
+        const ok = [], blocked = [];
+        for (const p of paths) (isProtectedPath(p) ? blocked : ok).push(_cleanPath(p));
+        if (blocked.length) _warnProtected(blocked.map(_shortName), "системные и важные папки не удаляются с рабочего стола.");
+        if (!ok.length) return;
+        Quickshell.execDetached(["kioclient", "move"].concat(ok).concat(["trash:/"]));
+    }
+    /** Shortcut ids that may be thrown into the recycle bin (shortcuts of protected folders stay). */
+    function trashableShortcuts(ids) {
+        const keep = [];
+        const res = ids.filter(sid => {
+            const it = find(sid);
+            if (it && it.kind === "folder" && isProtectedPath(it.target)) { keep.push(it.name || _shortName(it.target)); return false; }
+            return true;
+        });
+        if (keep.length) _warnProtected(keep, "ярлыки важных папок не выбрасываются в корзину. Убрать ярлык: ПКМ → удалить.");
+        return res;
     }
 
     function emptyTrash() {
         Quickshell.execDetached(["ktrash6", "--empty"]);
+    }
+
+    function setShowBadges(v) {
+        showBadges = v;
+        save();
     }
 
     function setShowTrash(v) {
@@ -219,6 +425,7 @@ Singleton {
         case "app": return "apps";
         case "group": return "folder_special";
         case "trash": return "delete";
+        case "template": return "auto_awesome";
         default: return "terminal";
         }
     }
@@ -227,6 +434,7 @@ Singleton {
     function iconUrl(icon, kind, target) {
         let spec = icon || "";
         // Cool-Dark style tile; fullness is shown by a count badge on the desktop icon.
+        if (spec === "" && kind === "trash" && trashStyle === "popcat") spec = popcatClosed;
         if (spec === "" && kind === "trash") spec = Quickshell.iconPath("folder-trash", true) ? "folder-trash" : (trashCount > 0 ? "user-trash-full" : "user-trash");
         if (spec === "" && kind === "app") spec = _desktopEntry(target)?.icon ?? "";
         if (spec === "" && kind === "folder") spec = "folder";
@@ -309,13 +517,20 @@ Singleton {
             if (it.col < 0 || !_inGrid(it.col, it.row) || taken[k]) pending.push(i);
             else taken[k] = true;
         }
+        const dropped = [];
         for (const i of pending) {
             const it = lm.get(i);
+            if (it.col < 0 && it.kind !== "trash" && !_hasFreeCell(taken)) { dropped.push(it.sid); continue; }
             const p = it.col < 0 ? _firstFree(taken) : _nearestFree(it.col, it.row, taken);
             taken[_key(p.col, p.row)] = true;
             lm.setProperty(i, "col", p.col);
             lm.setProperty(i, "row", p.row);
             changed = true;
+        }
+        if (dropped.length > 0) {
+            removeMany(dropped);
+            warnNoSpace(dropped.length > 1 ? "ярлыки" : "ярлык");
+            return;
         }
         if (changed) save();
     }
@@ -347,6 +562,7 @@ Singleton {
         if (d.name === "") d.name = defaultName(d.kind, d.target);
         // Without a visible grid (editor process) leave it unplaced: the shell places it.
         const taken = _occupied();
+        if (hasLayer && !_hasFreeCell(taken)) { warnNoSpace("ярлык"); return ""; }
         const p = !hasLayer ? { col: -1, row: -1 }
             : (col !== undefined && row !== undefined) ? _nearestFree(col, row, taken) : _firstFree(taken);
         const sid = _newId();
@@ -399,6 +615,7 @@ Singleton {
         if (i < 0 || lm.get(i).inGroup === "") return;
         const g = find(lm.get(i).inGroup);
         const taken = _occupied();
+        if (hasLayer && !_hasFreeCell(taken)) { warnNoSpace("ярлык"); return; }
         const p = (col !== undefined && row !== undefined) ? _nearestFree(col, row, taken)
             : g ? _nearestFree(g.col, g.row + 1, taken) : _firstFree(taken);
         lm.setProperty(i, "inGroup", "");
@@ -421,6 +638,8 @@ Singleton {
         const g = find(gid);
         if (!g || g.kind !== "group") return;
         const col = g.col, row = g.row;
+        // the group's own cell is freed, its apps need one cell each
+        if (hasLayer && freeCellCount(_occupied({ [gid]: true })) < childrenOf(gid).length) { warnNoSpace("ярлыки из папки"); return; }
         isUngrouping = true;
         removeMany([gid]);
         isUngrouping = false;
@@ -599,7 +818,7 @@ Singleton {
             ids.push(add({ kind: isDirFn && isDirFn(path) ? "folder" : "file", target: path }, c, r));
             r++;
         }
-        return ids;
+        return ids.filter(x => x !== "");
     }
 
     function setShowShortcuts(v) { showShortcuts = v; save(); }
@@ -642,11 +861,17 @@ Singleton {
             return;
         }
         const legacy = data.version === undefined;
-        if (data.iconSize !== undefined) iconSize = data.iconSize;
-        else if (data.gridSize !== undefined) iconSize = data.gridSize;
+        let savedSize = data.iconSize !== undefined ? data.iconSize : data.gridSize;
+        if (savedSize !== undefined) {
+            // Before v3 the presets started with a 32 px "small" one (since removed).
+            if ((data.version || 0) < 3) savedSize -= 1;
+            iconSize = Math.max(0, Math.min(sizePresets.length - 1, savedSize));
+        }
         if (data.showShortcuts !== undefined) showShortcuts = data.showShortcuts;
         if (data.singleClick !== undefined) singleClick = data.singleClick;
         if (data.showTrash !== undefined) showTrash = data.showTrash;
+        if (data.trashStyle !== undefined) trashStyle = data.trashStyle;
+        if (data.showBadges !== undefined) showBadges = data.showBadges;
         if (data.screen !== undefined) screen = data.screen;
         if (data.widgets !== undefined && typeof data.widgets === "object") widgetRects = data.widgets;
 
@@ -688,11 +913,13 @@ Singleton {
             arr.push(e);
         }
         return JSON.stringify({
-            version: 2,
+            version: 3,
             iconSize: iconSize,
             showShortcuts: showShortcuts,
             singleClick: singleClick,
             showTrash: showTrash,
+            trashStyle: trashStyle,
+            showBadges: showBadges,
             widgets: widgetRects,
             screen: screen,
             shortcuts: arr

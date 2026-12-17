@@ -224,6 +224,8 @@ Singleton {
                 property JsonObject widgets: JsonObject {
                     property JsonObject clock: JsonObject {
                         property bool enable: true
+                        property bool allWorkspaces: true
+                        property string workspaces: "1,2,3,4,5,6,7,8,9,10"
                         property bool showOnlyWhenLocked: false
                         property string placementStrategy: "leastBusy" // "free", "leastBusy", "mostBusy"
                         property real x: 100
@@ -266,6 +268,8 @@ Singleton {
                     }
                     property JsonObject musicWaves: JsonObject {
                         property bool enable: true
+                        property bool allWorkspaces: true
+                        property string workspaces: "1,2,3,4,5,6,7,8,9,10"
                         property string placementStrategy: "free"
                         property bool draggable: true
                         property real x: 100
@@ -285,6 +289,8 @@ Singleton {
                     }
                     property JsonObject weather: JsonObject {
                         property bool enable: false
+                        property bool allWorkspaces: true
+                        property string workspaces: "1,2,3,4,5,6,7,8,9,10"
                         property string placementStrategy: "free" // "free", "leastBusy", "mostBusy"
                         property real x: 400
                         property real y: 100
@@ -340,6 +346,42 @@ Singleton {
                         property real x: 100
                         property real y: 100
                     }
+                    // macOS-style square clock: big digits inside a ring of minute ticks
+                    property JsonObject squareClock: JsonObject {
+                        property bool enable: false
+                        property bool allWorkspaces: true
+                        property string workspaces: "1,2,3,4,5,6,7,8,9,10"
+                        property string placementStrategy: "free"
+                        property bool draggable: true
+                        property real x: 120
+                        property real y: 120
+                        property int size: 170
+                        property string theme: "light"   // light | dark | glass | accent
+                        property bool use24h: true
+                        property bool secondsTicks: true  // ticks fill up with the passing seconds
+                        property bool showDate: false
+                        property int borderRadius: 38
+                    }
+                    // Apple-style weather card, small square or wide with an hourly forecast
+                    property JsonObject weatherCard: JsonObject {
+                        property bool enable: false
+                        property bool allWorkspaces: true
+                        property string workspaces: "1,2,3,4,5,6,7,8,9,10"
+                        property string placementStrategy: "free"
+                        property bool draggable: true
+                        property real x: 320
+                        property real y: 120
+                        property string size: "wide"      // small | wide
+                        property string theme: "auto"     // auto (sky by weather) | glass | dark
+                        property string cityLabel: ""     // override the city name shown
+                        property int hours: 6
+                        property int borderRadius: 26
+                        property real opacity: 1
+                    }
+                    // Photo frames, any number of them: { id, path, x, y, size, radius, enable, fit }
+                    property list<var> photos: []
+                    // macOS-like widgets, any number of each: { id, type, size, x, y, enable, opts: {} }
+                    property list<var> instances: []
                     property JsonObject desktopHub: JsonObject {
                         property bool enable: false
                         property bool allWorkspaces: true
@@ -372,6 +414,12 @@ Singleton {
                             property int count: 5
                         }
                     }
+                }
+                // Widget gallery (edit mode): favourites and tile order, by gallery item id
+                property JsonObject widgetGallery: JsonObject {
+                    property list<string> favorites: []
+                    property list<string> order: []
+                    property string lastCategory: "all"
                 }
                 property string wallpaperPath: ""
                 property string thumbnailPath: ""

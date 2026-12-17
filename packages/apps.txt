@@ -1,0 +1,19 @@
+# Optional apps offered by the installer (checklist). Nothing here is required by the shell.
+# id | package | source (repo/aur) | default (on/off) | size on disk, MiB (with deps, approx.) | name | description
+# Sizes are refreshed by tools/compute-sizes.sh (measured on top of Arch base + Sheesh core).
+firefox          | firefox           | repo | on  | 612  | Firefox         | Браузер
+chromium         | chromium          | repo | off | 922  | Chromium        | Браузер (Google Lens, веб-приложения)
+zen              | zen-browser-bin   | aur  | off | 461  | Zen Browser     | Браузер на базе Firefox
+obsidian         | obsidian          | repo | off | 363  | Obsidian        | Заметки (виджет «Заметки Obsidian»)
+telegram         | telegram-desktop  | repo | off | 405  | Telegram        | Мессенджер
+discord          | discord           | repo | off | 13   | Discord         | Голос и чат (+~300 МБ докачает при запуске)
+spotify          | spotify-launcher  | repo | off | 29   | Spotify         | Музыка (+~350 МБ докачает при запуске)
+soundcloud       | soundcloud-bin    | aur  | off | 64   | SoundCloud      | Музыка
+steam            | steam             | repo | off | 615  | Steam           | Игры (+~1 ГБ докачает при запуске, нужен multilib)
+code             | code              | repo | off | 1876 | VS Code (OSS)   | Редактор кода
+libreoffice      | libreoffice-fresh | repo | off | 1120 | LibreOffice     | Документы, таблицы, презентации
+thunderbird      | thunderbird       | repo | off | 671  | Thunderbird     | Почта
+mpv              | mpv               | repo | off | 28   | mpv             | Видеоплеер
+vlc              | vlc               | repo | off | 124  | VLC             | Видеоплеер
+obs              | obs-studio        | repo | off | 457  | OBS Studio      | Запись и стримы
+gimp             | gimp              | repo | off | 462  | GIMP            | Редактор фото

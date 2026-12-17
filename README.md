@@ -9,7 +9,8 @@
 ## ✨ Что внутри
 
 - **Таскбар и док** в стиле Windows/macOS, всплывающий индикатор рабочих столов (активный — широкая «таблетка»)
-- **Виджеты на рабочем столе**: заметки/задачи Obsidian, экранное время по приложениям, часы, погода, музыка
+- **Виджеты на рабочем столе**: заметки/задачи Obsidian, экранное время, часы, погода, музыка, фото-рамки и виджеты в стиле macOS (диск, сеть, процессор, стикеры, задачи, обратный отсчёт…); галерея с перетаскиванием, каждый виджет можно показывать **на нескольких выбранных рабочих столах**
+- **«Параметры»** (`Super + T`): приложение настроек в духе Windows — сеть, Bluetooth, звук, экран, питание, хранилище, приложения по умолчанию, автозагрузка, обновления, службы и логи
 - **Эффект глубины** (как на iPhone): часы между фото и вырезанным объектом — на рабочем столе и на экране блокировки
 - **Ярлыки на рабочем столе** с папками, корзиной, редактором и выбором иконок из всех тем
 - **Win+B**: ИИ-чат (OpenRouter / OpenAI / локальные модели), переводчик, плеер с **текстом песни** (подсветка текущей строки) и обложками
@@ -25,8 +26,40 @@
 bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh)
 ```
 
-Нужно будет только ввести пароль `sudo` и подтвердить установку пакетов. Без вопросов: добавь в конец ` --yes`.
+Откроется меню установки (как в установщиках Arch-дистрибутивов): там видно, **сколько места всё займёт**,
+можно выбрать компоненты и **какие приложения скачать** — Firefox, Obsidian, Spotify, Chromium и другие.
+Перед установкой показывается итог: сколько займёт именно на твоём компьютере и сколько свободно на диске.
+Нужно будет только ввести пароль `sudo`. Без вопросов: добавь в конец ` --yes`.
 Повторный запуск той же команды **обновляет** конфиги до последней версии.
+
+### 💾 Сколько весит
+
+| Что | На диске | Скачать |
+|---|---|---|
+| Sheesh Desktop (оболочка, ~120 пакетов + зависимости, AUR, Python, шрифты, обои) | **~7,1 ГБ** | ~2 ГБ |
+| Только конфиги (`--skip-deps`) | ~30 МБ | — |
+
+Это на **чистом** Arch (base + linux). На CachyOS или если Hyprland/KDE уже стоят — заметно меньше:
+что уже установлено, второй раз не ставится. Точную цифру для твоего компьютера установщик покажет перед началом.
+
+### 📱 Приложения на выбор
+
+Ничего из этого не обязательно — отметь в меню то, что нужно (размер — вместе с зависимостями):
+
+| Приложение | Размер | | Приложение | Размер |
+|---|---|---|---|---|
+| Firefox *(отмечен по умолчанию)* | 610 МБ | | Steam ¹ | 615 МБ |
+| Chromium | 920 МБ | | VS Code (OSS) | 1,8 ГБ |
+| Zen Browser | 460 МБ | | LibreOffice | 1,1 ГБ |
+| Obsidian | 360 МБ | | Thunderbird | 670 МБ |
+| Telegram | 405 МБ | | mpv | 28 МБ |
+| Discord ² | 13 МБ | | VLC | 125 МБ |
+| Spotify ² | 29 МБ | | OBS Studio | 460 МБ |
+| SoundCloud | 64 МБ | | GIMP | 460 МБ |
+
+¹ Steam сам включит репозиторий multilib и докачает ~1 ГБ при первом запуске.
+² Discord и Spotify докачивают себя при первом запуске (~300 МБ).
+Список — в [`packages/apps.txt`](packages/apps.txt), его легко дополнить.
 
 <details><summary>Вручную, через git clone</summary>
 
@@ -49,7 +82,21 @@ cd Sheesh-Desktop-Dotfiles-Quickshell
 
 Потом выйди из сессии и выбери **Hyprland** (или перезагрузись).
 
-Опции: `--skip-deps` (только конфиги), `--no-plugins`, `--yes` (без вопросов).
+Опции:
+
+| Опция | Что делает |
+|---|---|
+| `--yes` | без вопросов (из приложений — только Firefox) |
+| `--apps=firefox,obsidian,spotify` | сразу выбрать приложения (`all` — все, `none` — ни одного) |
+| `--skip-deps` | только конфиги, без пакетов |
+| `--no-plugins` | без плагинов Hyprland |
+| `--no-menu` | простые вопросы y/n вместо меню |
+
+Например, всё автоматически с нужными приложениями:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh) --yes --apps=firefox,obsidian,spotify,chromium
+```
 
 ### Что копируется
 
@@ -69,6 +116,7 @@ cd Sheesh-Desktop-Dotfiles-Quickshell
 | `Super + B` / `Super + N` | левая / правая панель |
 | `Super + Enter` | терминал |
 | `Super + R` | файлы |
+| `Super + T` | «Параметры» |
 | `Super + W` | браузер |
 | `Super + V` | буфер обмена |
 | `Super + .` | эмодзи |
@@ -77,7 +125,8 @@ cd Sheesh-Desktop-Dotfiles-Quickshell
 | `Super + Shift + A` | распознать текст с экрана |
 | `Ctrl + Alt + Del` | меню сессии |
 
-ПКМ по рабочему столу — меню (обои, менеджер виджетов, ярлыки, «Скрыть всё»), ПКМ по виджету — скрыть/закрепить.
+ПКМ по рабочему столу — меню (обои, галерея и менеджер виджетов, ярлыки, «Скрыть всё»).
+ПКМ по виджету — размер, тема, **на каких рабочих столах показывать**, убрать с рабочего стола.
 
 ## 🔄 Обновить / откатить
 
@@ -115,7 +164,10 @@ and the **hyprbars** and **hyprtasking** plugins.
 bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh)
 ```
 
-Add ` --yes` for an unattended install; run it again to update.
+A menu lets you pick components and optional apps (Firefox, Chromium, Obsidian, Spotify, Telegram,
+Discord, Steam, VS Code…) and shows how much disk space it all needs on your machine before installing.
+On a clean Arch install the desktop itself takes **~7.1 GB** (~2 GB download); apps are extra.
+Add ` --yes` for an unattended install, `--apps=firefox,obsidian` to pick apps up front; run it again to update.
 
 The installer installs the packages (official repos + AUR), a Python venv and fonts,
 backs up your existing configs to `~/.config/sheesh-backup-<date>/`, copies the dotfiles,

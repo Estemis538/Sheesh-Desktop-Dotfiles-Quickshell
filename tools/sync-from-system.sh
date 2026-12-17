@@ -19,7 +19,7 @@ rsync -a --delete \
     --exclude '.git' --exclude '__pycache__' --exclude '*.bak*' --exclude '*.orig' \
     --exclude '*.save*' --exclude '_*test*.qml' \
     "$SRC/quickshell/ii/" "$DST/quickshell/ii/"
-cp -f "$SRC/quickshell/open-widget-manager.sh" "$DST/quickshell/"
+cp -f "$SRC/quickshell/open-widget-manager.sh" "$SRC/quickshell/open-system-settings.sh" "$DST/quickshell/"
 cp -f "$REPO/extras/fonts/FONTS-LICENSE.md" "$DST/quickshell/ii/assets/fonts/depth/"
 
 # Personal defaults in the code → neutral
@@ -42,6 +42,12 @@ rsync -a --exclude '*.bak*' --exclude '*.save*' --exclude 'tail' "$SRC/hypr/hypr
 for f in execs general keybinds rules variables; do
     cp -f "$SRC/hypr/custom/$f.lua" "$H/custom/$f.lua"
 done
+# Autostart list managed by «Параметры» → Автозагрузка: ship it empty
+cat > "$H/custom/autostart.lua" <<'LUA'
+-- Managed by «Параметры» → Приложения → Автозагрузка. Edits here may be overwritten.
+hl.on("hyprland.start", function ()
+end)
+LUA
 cp -f "$SRC/hypr/custom/scripts/__restore_video_wallpaper.sh" "$H/custom/scripts/"
 cp -f "$SRC/hypr/Scripts/hyprsunset-toggle.sh" "$H/Scripts/"
 # NVIDIA env: installed only on machines with an NVIDIA GPU (install.sh decides)
@@ -73,7 +79,7 @@ done
 mkdir -p "$DST/fish"
 cp -f "$SRC/fish/config.fish" "$DST/fish/config.fish"
 # personal PATH additions (LM Studio, bun)
-sed -i -E '/LM Studio|lmstudio|^# bun|BUN_INSTALL/d' "$DST/fish/config.fish"
+sed -i -E '/LM Studio|lmstudio|^# bun|BUN_INSTALL|flutter|CHROME_EXECUTABLE/d' "$DST/fish/config.fish"
 
 # ── illogical-impulse config (sanitized, paths become __HOME__) ──────────
 mkdir -p "$DST/illogical-impulse"
@@ -112,6 +118,16 @@ if active:
 else:
     de["enable"] = False
 bg["thumbnailPath"] = ""
+
+# Desktop widget layout: no empty photo frames, no NVIDIA-only widgets, one of each type
+wd = bg["widgets"]
+wd["photos"] = [p for p in wd.get("photos", []) if p.get("path")]
+seen, inst = set(), []
+for i in wd.get("instances", []):
+    if i.get("type") in ("gpu",) or i.get("type") in seen:
+        continue
+    seen.add(i.get("type")); inst.append(i)
+wd["instances"] = inst
 
 obs = bg["widgets"].get("obsidianNotes", {})
 obs.update({"enable": False, "vaultPath": "", "defaultNote": ""})

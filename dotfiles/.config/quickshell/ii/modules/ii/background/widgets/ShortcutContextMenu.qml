@@ -180,6 +180,15 @@ Item {
                 }
             }
 
+            DesktopContextMenuItem {
+                menuIconName: DesktopShortcuts.showBadges ? "visibility_off" : "visibility"
+                menuLabel: DesktopShortcuts.showBadges ? "Скрыть значки ярлыков" : "Показать значки ярлыков"
+                onItemClicked: {
+                    DesktopShortcuts.setShowBadges(!DesktopShortcuts.showBadges);
+                    root.close();
+                }
+            }
+
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.leftMargin: 8; Layout.rightMargin: 8; color: Appearance.colors.colLayer2
             }

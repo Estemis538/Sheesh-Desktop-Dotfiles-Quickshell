@@ -1,4 +1,5 @@
 
+require("custom.autostart") -- apps from «Параметры» → Автозагрузка
 
 -- Sheesh Desktop: build the Hyprland plugins on the first login after ./install.sh
 hl.on("hyprland.start", function ()

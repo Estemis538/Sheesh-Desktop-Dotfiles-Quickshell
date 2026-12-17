@@ -44,6 +44,11 @@ Singleton {
         temp: 0,
         tempFeelsLike: 0,
         lastRefresh: 0,
+        desc: "",
+        high: "",
+        low: "",
+        isDay: true,
+        hourly: [], // [{ label: "14:00", temp: "21°", code: "116", isDay }]
     })
 
     function refineData(data) {
@@ -77,11 +82,45 @@ Singleton {
             temp.tempFeelsLike += "°C";
         }
         temp.lastRefresh = DateTime.time + " • " + DateTime.date;
+        // Extra data for the Apple-style weather card
+        const cur = data?.current ?? {};
+        temp.desc = cur?.lang_ru?.[0]?.value || cur?.weatherDesc?.[0]?.value || "";
+        const days = data?.days ?? [];
+        const t0 = days[0] ?? {};
+        temp.high = (root.useUSCS ? t0.maxtempF : t0.maxtempC) ?? "";
+        temp.low = (root.useUSCS ? t0.mintempF : t0.mintempC) ?? "";
+        const toMin = str => {
+            const m = /(\d+):(\d+)\s*(AM|PM)/i.exec(str || "");
+            if (!m) return -1;
+            let h = parseInt(m[1]) % 12;
+            if (m[3].toUpperCase() === "PM") h += 12;
+            return h * 60 + parseInt(m[2]);
+        };
+        const sunrise = toMin(temp.sunrise), sunset = toMin(temp.sunset);
+        const dayAt = mins => sunrise < 0 || sunset < 0 ? (mins >= 360 && mins < 1260) : (mins >= sunrise && mins < sunset);
+        const now = new Date();
+        temp.isDay = dayAt(now.getHours() * 60 + now.getMinutes());
+        const hourly = [];
+        for (const d of days) {
+            const dParts = (d.date || "").split("-").map(Number);
+            for (const h of (d.hourly ?? [])) {
+                const hour = Math.floor(parseInt(h.time) / 100);
+                const when = new Date(dParts[0], dParts[1] - 1, dParts[2], hour, 0, 0);
+                if (when.getTime() < now.getTime() - 90 * 60 * 1000) continue;
+                hourly.push({
+                    label: (hour < 10 ? "0" : "") + hour + ":00",
+                    temp: (root.useUSCS ? h.tempF : h.tempC) + "°",
+                    code: h.weatherCode || "113",
+                    isDay: dayAt(hour * 60),
+                });
+            }
+        }
+        temp.hourly = hourly.slice(0, 8);
         root.data = temp;
     }
 
     function getData() {
-        let command = "curl -s wttr.in";
+        let command = "curl -s 'wttr.in";
 
         if (root.gpsActive && root.location.valid) {
             command += `/${root.location.lat},${root.location.long}`;
@@ -90,11 +129,12 @@ Singleton {
         }
 
         // format as json
-        command += "?format=j1";
+        command += "?format=j1&lang=ru'";
         command += " | ";
-        // only take the current weather, location, asytronmy data
-        command += "jq '{current: .current_condition[0], location: .nearest_area[0], astronomy: .weather[0].astronomy[0]}'";
-        fetcher.command[2] = command;
+        // current weather, location, astronomy + today/tomorrow forecast (3-hour steps)
+        command += "jq '{current: .current_condition[0], location: .nearest_area[0], astronomy: .weather[0].astronomy[0], days: [.weather[0:2][] | {date, maxtempC, mintempC, maxtempF, mintempF, hourly: [.hourly[] | {time, tempC, tempF, weatherCode}]}]}'";
+        fetcher.command = ["bash", "-c", command];
+        fetcher.running = false;
         fetcher.running = true;
     }
 
@@ -114,7 +154,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (text.length === 0)
-                    return;
+                    return; // also happens when a newer request restarted this one
                 try {
                     const parsedData = JSON.parse(text);
                     root.refineData(parsedData);
@@ -157,11 +197,12 @@ Singleton {
         }
     }
 
+    // Runs with GPS too: until GPS gives a position, getData() falls back to the city / IP location
     Timer {
-        running: !root.gpsActive
+        running: !root.gpsActive || !root.location.valid
         repeat: true
         interval: root.fetchInterval
-        triggeredOnStart: !root.gpsActive
+        triggeredOnStart: true
         onTriggered: root.getData()
     }
 }

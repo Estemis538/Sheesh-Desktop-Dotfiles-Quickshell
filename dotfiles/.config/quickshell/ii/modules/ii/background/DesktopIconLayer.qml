@@ -334,7 +334,7 @@ FocusScope {
                 if (gid !== "" && DesktopShortcuts.find(gid)?.kind === "trash") {
                     // Shortcuts thrown into the recycle bin are just removed from the desktop;
                     // the apps/files they point to are untouched and nothing goes to the trash.
-                    DesktopShortcuts.removeMany(ids);
+                    DesktopShortcuts.removeMany(DesktopShortcuts.trashableShortcuts(ids));
                     root.clearSelection();
                 } else if (gid !== "") {
                     DesktopShortcuts.addToGroup(ids, gid);

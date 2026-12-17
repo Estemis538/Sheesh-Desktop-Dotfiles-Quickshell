@@ -214,6 +214,15 @@ Singleton {
         root.discardAll();
     }
 
+    // Used by the «Параметры» app (system-settings.qml)
+    IpcHandler {
+        target: "notifications"
+        function isSilent(): bool { return root.silent; }
+        function setSilent(on: bool): void { root.silent = on; }
+        function count(): int { return root.list.length; }
+        function clearAll(): void { root.discardAllNotifications(); }
+    }
+
     function cancelTimeout(id) {
         const index = root.list.findIndex((notif) => notif.notificationId === id);
         if (root.list[index] != null)

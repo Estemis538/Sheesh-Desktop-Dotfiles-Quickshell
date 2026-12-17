@@ -47,6 +47,8 @@ Item {
     // A picture chosen by the user (a file path), as opposed to an icon-theme icon.
     readonly property bool customImage: imageUrl === primaryUrl && primaryUrl.startsWith("file://")
     readonly property bool useImage: imageUrl !== "" && img.status !== Image.Error
+    // Pop Cat recycle bin: closed mouth normally, open while a file / shortcut hovers over it
+    readonly property bool popcat: itemKind === "trash" && iconSpec === "" && DesktopShortcuts.trashStyle === "popcat"
 
     width: DesktopShortcuts.cellW
     height: DesktopShortcuts.cellH
@@ -91,7 +93,7 @@ Item {
             anchors.centerIn: parent
             width: aspect >= 1 ? parent.width : parent.width * aspect
             height: aspect >= 1 ? parent.height / aspect : parent.height
-            visible: root.useImage && !root.isGroup
+            visible: root.useImage && !root.isGroup && !root.popcat
             source: root.imageUrl
             fillMode: Image.Stretch
             // Only hand-picked pictures get soft corners; theme icons keep their own shape.
@@ -112,9 +114,32 @@ Item {
             onStatusChanged: if (status === Image.Error && source.toString() === root.primaryUrl) root.primaryFailed = true
         }
 
+        Image {
+            anchors.fill: parent
+            visible: root.popcat
+            opacity: root.dropHover ? 0 : 1
+            source: "file://" + DesktopShortcuts.popcatClosed
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
+            sourceSize.width: root.m.icon * 2
+            sourceSize.height: root.m.icon * 2
+        }
+        Image {
+            anchors.fill: parent
+            visible: root.popcat
+            opacity: root.dropHover ? 1 : 0
+            source: "file://" + DesktopShortcuts.popcatOpen
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
+            sourceSize.width: root.m.icon * 2
+            sourceSize.height: root.m.icon * 2
+        }
+
         MaterialSymbol {
             anchors.centerIn: parent
-            visible: !root.useImage && !root.isGroup
+            visible: !root.useImage && !root.isGroup && !root.popcat
             iconSize: root.m.icon
             text: DesktopShortcuts.iconSymbol(root.iconSpec, root.itemKind)
             color: "white"
@@ -213,20 +238,30 @@ Item {
             }
         }
 
-        // Shortcut arrow badge for launchers (like Windows)
+        // Shortcut badge in the bottom-left corner, its look depends on the kind:
+        // apps/commands get the classic arrow, sites a globe, files a link; folders none.
         Rectangle {
-            visible: root.itemKind === "app" || root.itemKind === "command" || root.itemKind === "url"
+            id: kindBadge
+            readonly property var badgeStyle: ({
+                "app":     { sym: "north_east", bg: Qt.rgba(1, 1, 1, 0.92), fg: "#2a4b8d", round: false },
+                "command": { sym: "north_east", bg: Qt.rgba(1, 1, 1, 0.92), fg: "#2a4b8d", round: false },
+                "url":     { sym: "language",   bg: "#1a73e8",              fg: "white",   round: true  },
+                "file":    { sym: "link",       bg: "#f29d38",              fg: "white",   round: false }
+            })[root.itemKind]
+            visible: DesktopShortcuts.showBadges && badgeStyle !== undefined
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             width: Math.max(12, root.m.icon * 0.3)
             height: width
-            radius: 3
-            color: Qt.rgba(1, 1, 1, 0.92)
+            radius: badgeStyle?.round ? width / 2 : 3
+            color: badgeStyle?.bg ?? "transparent"
+            border.width: 1
+            border.color: Qt.rgba(0, 0, 0, 0.25)
             MaterialSymbol {
                 anchors.centerIn: parent
-                text: "north_east"
-                iconSize: parent.width * 0.8
-                color: "#2a4b8d"
+                text: kindBadge.badgeStyle?.sym ?? ""
+                iconSize: parent.width * 0.78
+                color: kindBadge.badgeStyle?.fg ?? "white"
             }
         }
     }
