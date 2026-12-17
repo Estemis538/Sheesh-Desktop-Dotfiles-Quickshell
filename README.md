@@ -20,11 +20,31 @@
 
 ## 📦 Установка
 
-Одна команда — всё скачается, установится и настроится:
+Одна команда — всё скачается, установится и настроится.
+
+### 🐧 CachyOS
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh)
 ```
+
+### 🏔️ Arch Linux
+
+Нужен установленный Arch с обычным пользователем и рабочим `sudo`. Проще всего поставить через `archinstall`:
+профиль **Minimal**, сеть **NetworkManager**, звук **PipeWire**, пользователь — **администратор (sudo)**.
+Потом войди под своим пользователем (в TTY, графика не нужна) и выполни:
+
+```bash
+sudo pacman -Syu --needed curl && bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh)
+```
+
+На Arch установщик дополнительно сам:
+- предложит **драйвер NVIDIA** (`nvidia-open-dkms` + заголовки ядра), если видеокарта NVIDIA и драйвера нет — на CachyOS он уже стоит;
+- включит **NetworkManager** (через него работают Wi-Fi и сеть в панели), если сеть не настроена другим способом;
+- поставит **yay** для AUR и, если выбран Steam, включит репозиторий **multilib**;
+- предложит экран входа **SDDM**, если его нет — после перезагрузки выбери сеанс **Hyprland**.
+
+> Для видеокарт NVIDIA GTX 900/1000 и старше драйвер `nvidia-open` не подходит — поставь `nvidia-580xx-dkms` из AUR.
 
 Откроется меню установки (как в установщиках Arch-дистрибутивов): там видно, **сколько места всё займёт**,
 можно выбрать компоненты и **какие приложения скачать** — Firefox, Obsidian, Spotify, Chromium и другие.
@@ -36,10 +56,11 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Do
 
 | Что | На диске | Скачать |
 |---|---|---|
-| Sheesh Desktop (оболочка, ~120 пакетов + зависимости, AUR, Python, шрифты, обои) | **~7,1 ГБ** | ~2 ГБ |
+| Sheesh Desktop (оболочка, ~125 пакетов + зависимости, AUR, Python, шрифты, обои) | **~4,1 ГБ** | ~1,2 ГБ |
+| Драйвер NVIDIA (только Arch, если нужен) | ~1,4 ГБ | ~420 МБ |
 | Только конфиги (`--skip-deps`) | ~30 МБ | — |
 
-Это на **чистом** Arch (base + linux). На CachyOS или если Hyprland/KDE уже стоят — заметно меньше:
+Это поверх **чистого** Arch из `archinstall` (сам Arch ещё ~1,2 ГБ). На CachyOS или если Hyprland/KDE уже стоят — меньше:
 что уже установлено, второй раз не ставится. Точную цифру для твоего компьютера установщик покажет перед началом.
 
 ### 📱 Приложения на выбор
@@ -48,14 +69,14 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Do
 
 | Приложение | Размер | | Приложение | Размер |
 |---|---|---|---|---|
-| Firefox *(отмечен по умолчанию)* | 610 МБ | | Steam ¹ | 615 МБ |
-| Chromium | 920 МБ | | VS Code (OSS) | 1,8 ГБ |
-| Zen Browser | 460 МБ | | LibreOffice | 1,1 ГБ |
-| Obsidian | 360 МБ | | Thunderbird | 670 МБ |
-| Telegram | 405 МБ | | mpv | 28 МБ |
-| Discord ² | 13 МБ | | VLC | 125 МБ |
-| Spotify ² | 29 МБ | | OBS Studio | 460 МБ |
-| SoundCloud | 64 МБ | | GIMP | 460 МБ |
+| Firefox *(отмечен по умолчанию)* | 310 МБ | | Steam ¹ | 2 ГБ |
+| Chromium | 455 МБ | | VS Code (OSS) | 1,1 ГБ |
+| Zen Browser | 460 МБ | | LibreOffice | 550 МБ |
+| Obsidian | 360 МБ | | Thunderbird | 335 МБ |
+| Telegram | 195 МБ | | mpv | 13 МБ |
+| Discord ² | 13 МБ | | VLC | 61 МБ |
+| Spotify ² | 14 МБ | | OBS Studio | 420 МБ |
+| SoundCloud | 64 МБ | | GIMP | 236 МБ |
 
 ¹ Steam сам включит репозиторий multilib и докачает ~1 ГБ при первом запуске.
 ² Discord и Spotify докачивают себя при первом запуске (~300 МБ).
@@ -209,7 +230,8 @@ iPhone-style depth-effect clock (desktop and lock screen), desktop shortcuts,
 AI chat / translator / music player with synced lyrics, Material You colours from the wallpaper,
 and the **hyprbars** and **hyprtasking** plugins.
 
-**Install (Arch / CachyOS), one command:**
+**Install, one command** (CachyOS; on Arch install from `archinstall` with the Minimal profile,
+NetworkManager, PipeWire and a sudo user first — the installer then also offers the NVIDIA driver and enables NetworkManager):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Dotfiles-Quickshell/main/setup.sh)
@@ -217,7 +239,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Do
 
 A menu lets you pick components and optional apps (Firefox, Chromium, Obsidian, Spotify, Telegram,
 Discord, Steam, VS Code…) and shows how much disk space it all needs on your machine before installing.
-On a clean Arch install the desktop itself takes **~7.1 GB** (~2 GB download); apps are extra.
+On top of a fresh Arch install the desktop takes **~4.1 GB** (~1.2 GB download); apps are extra.
 Keybinds: pick Sheesh (default), **Windows-like** (every Windows shortcut works the same, the rest stays Sheesh) or keep your current Hyprland binds — `--keybinds=sheesh|windows|keep`.
 Add ` --yes` for an unattended install, `--apps=firefox,obsidian` to pick apps up front; run it again to update.
 

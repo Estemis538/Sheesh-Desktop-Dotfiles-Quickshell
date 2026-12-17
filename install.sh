@@ -39,6 +39,16 @@ gb() { awk -v m="$1" 'BEGIN { if (m >= 1024) printf "%.1f ГБ", m/1024; else pr
 [ "$(id -u)" -eq 0 ] && { echo "Run as your normal user, not root." >&2; exit 1; }
 command -v pacman >/dev/null || { echo "This installer is for Arch Linux / CachyOS (pacman)." >&2; exit 1; }
 
+# Distro: CachyOS sets up GPU drivers and networking by itself, a fresh Arch does not
+DISTRO=$( . /etc/os-release 2>/dev/null; echo "${ID:-arch}" )
+DISTRO_NAME=$( . /etc/os-release 2>/dev/null; echo "${NAME:-Arch Linux}" )
+IS_CACHY=0; [[ "$DISTRO" == cachyos* ]] && IS_CACHY=1
+if [ $SKIP_DEPS -eq 0 ] && ! sudo -v; then
+    echo "sudo does not work for $USER. As root: pacman -S sudo, then run  EDITOR=nano visudo  and" >&2
+    echo "uncomment  %wheel ALL=(ALL:ALL) ALL , then  usermod -aG wheel $USER  and log in again." >&2
+    exit 1
+fi
+
 XDG_CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 XDG_STATE_HOME=${XDG_STATE_HOME:-$HOME/.local/state}
@@ -47,7 +57,7 @@ pkglist() { grep -vE '^\s*(#|$)' "$1" | awk '{print $1}'; }
 installed() { pacman -Qq "$1" >/dev/null 2>&1; }
 
 # ── Sizes (measured by tools/compute-sizes.sh) ───────────────────────────
-CORE_DISK=7300; CORE_DL=2000
+CORE_DISK=4150; CORE_DL=1250
 if [ -f "$REPO/packages/sizes.txt" ]; then
     v=$(sed -n 's/^core_disk=//p' "$REPO/packages/sizes.txt"); [ -n "$v" ] && CORE_DISK=$v
     v=$(sed -n 's/^core_download=//p' "$REPO/packages/sizes.txt"); [ -n "$v" ] && CORE_DL=$v
@@ -75,6 +85,17 @@ for f in hypr/hyprland/keybinds.lua hypr/custom/keybinds.lua; do [ -f "$XDG_CONF
 KEEP_TEXT=$([ $HAS_OWN_BINDS -eq 1 ] && echo "Оставить мои текущие сочетания Hyprland" || echo "Как в Hyprland по умолчанию (своих нет)")
 HAS_DM=0; systemctl is-enabled display-manager.service >/dev/null 2>&1 && HAS_DM=1
 DO_SDDM=$((1 - HAS_DM))
+# NVIDIA GPU without a driver (fresh Arch): offer nvidia-open + headers for every installed kernel
+NEED_NVIDIA=0; DO_NVIDIA=0
+if lspci 2>/dev/null | grep -qiE '(vga|3d).*nvidia' && ! pacman -Qq nvidia-utils >/dev/null 2>&1; then
+    NEED_NVIDIA=1; DO_NVIDIA=1
+fi
+NVIDIA_PKGS=(nvidia-open-dkms nvidia-utils)
+for k in linux linux-lts linux-zen linux-hardened; do pacman -Qq "$k" >/dev/null 2>&1 && NVIDIA_PKGS+=("$k-headers"); done
+NV_DISK=1450; [ -f "$REPO/packages/sizes.txt" ] && v=$(sed -n 's/^nvidia_disk=//p' "$REPO/packages/sizes.txt") && [ -n "$v" ] && NV_DISK=$v
+# NetworkManager is what the shell's Wi-Fi / network panels talk to
+NET_OTHER=""
+for u in iwd systemd-networkd connman dhcpcd; do systemctl is-enabled "$u.service" >/dev/null 2>&1 && NET_OTHER="$u"; done
 
 ask() { # ask "question" default(y/n)
     local d=${2:-y} r
@@ -120,7 +141,8 @@ if [ $USE_MENU -eq 1 ]; then
     if [ $SKIP_DEPS -eq 1 ]; then
         size_line="  • только конфиги (пакеты не ставятся): ~30 МБ"
     else
-        size_line="  • оболочка и нужные ей пакеты: $CORE_COUNT из репозиториев + AUR
+        size_line="  • система: $DISTRO_NAME
+  • оболочка и нужные ей пакеты: $CORE_COUNT из репозиториев + AUR
   • займёт на диске:  ~$(gb "$CORE_DISK")   (скачать: ~$(gb "$CORE_DL"))
     — это на чистом Arch; то, что уже стоит, второй раз не ставится
   • потом выберешь приложения: Firefox, Obsidian, Spotify, Chromium..."
@@ -137,11 +159,12 @@ $size_line
     # Components
     comp=(plugins "Плагины Hyprland: заголовки окон и обзор столов" "$([ $DO_PLUGINS -eq 1 ] && echo ON || echo OFF)")
     [ $HAS_DM -eq 0 ] && comp+=(sddm "Экран входа SDDM (сейчас его нет)" ON)
+    [ $NEED_NVIDIA -eq 1 ] && comp+=(nvidia "Драйвер NVIDIA (видеокарта без драйвера, ~$(gb "$NV_DISK"))" ON)
     [ "$(basename "${SHELL:-}")" != fish ] && comp+=(fish "Сделать fish оболочкой по умолчанию" OFF)
     sel=$(whiptail --title " Компоненты " --ok-button "Далее" --cancel-button "Выход" --separate-output --checklist \
         "Пробел — отметить, Enter — дальше" $H $W 6 "${comp[@]}" 3>&1 1>&2 2>&3) || exit 0
-    DO_PLUGINS=0; DO_SDDM=0; DO_FISH=0
-    for s in $sel; do case $s in plugins) DO_PLUGINS=1 ;; sddm) DO_SDDM=1 ;; fish) DO_FISH=1 ;; esac; done
+    DO_PLUGINS=0; DO_SDDM=0; DO_FISH=0; DO_NVIDIA=0
+    for s in $sel; do case $s in plugins) DO_PLUGINS=1 ;; sddm) DO_SDDM=1 ;; fish) DO_FISH=1 ;; nvidia) DO_NVIDIA=1 ;; esac; done
 
     # Keybinds
     if [ $KEYBINDS_DECIDED -eq 0 ]; then
@@ -181,6 +204,7 @@ elif [ $YES -eq 0 ]; then
     fi
     if [ $NO_PLUGINS -eq 0 ]; then ask "Собрать плагины Hyprland (заголовки окон, обзор столов)?" y && DO_PLUGINS=1 || DO_PLUGINS=0; fi
     if [ $HAS_DM -eq 0 ] && [ $SKIP_DEPS -eq 0 ]; then ask "Экрана входа нет. Поставить SDDM?" y && DO_SDDM=1 || DO_SDDM=0; fi
+    if [ $NEED_NVIDIA -eq 1 ] && [ $SKIP_DEPS -eq 0 ]; then ask "Видеокарта NVIDIA без драйвера. Поставить драйвер (~$(gb "$NV_DISK"))?" y && DO_NVIDIA=1 || DO_NVIDIA=0; fi
     if [ "$(basename "${SHELL:-}")" != fish ]; then ask "Сделать fish оболочкой по умолчанию?" n && DO_FISH=1 || true; fi
     if [ $KEYBINDS_DECIDED -eq 0 ]; then
         echo; c_info "Сочетания клавиш:"
@@ -212,6 +236,7 @@ if [ $SKIP_DEPS -eq 0 ]; then
     c_info "Считаю, сколько места нужно на этом компьютере…"
     if sudo pacman -Sy >/dev/null 2>&1; then
         repo_pkgs=$(pkglist "$REPO/packages/repo.txt"
+            [ $DO_NVIDIA -eq 1 ] && printf '%s\n' "${NVIDIA_PKGS[@]}"
             for id in "${TODO_APPS[@]}"; do pacman -Si "${APP_PKG[$id]}" >/dev/null 2>&1 && echo "${APP_PKG[$id]}"; done)
         new=$(pacman -Sp --needed --print-format '%n' $repo_pkgs 2>/dev/null || true)
         NEED_DISK=500
@@ -229,6 +254,7 @@ if [ $SKIP_DEPS -eq 0 ]; then
     msg="Оболочка Sheesh и её пакеты
 Приложения: ${names:-нет}
 Клавиши: $(case $KEYBINDS in sheesh) echo Sheesh ;; windows) echo "как в Windows" ;; keep) echo "$KEEP_TEXT" ;; esac)
+$([ $NEED_NVIDIA -eq 1 ] && echo "Драйвер NVIDIA: $([ $DO_NVIDIA -eq 1 ] && echo да || echo нет)" || true)
 Плагины Hyprland: $([ $DO_PLUGINS -eq 1 ] && echo да || echo нет)$([ $HAS_DM -eq 0 ] && echo "   ·   SDDM: $([ $DO_SDDM -eq 1 ] && echo да || echo нет)")
 
 Займёт на этом компьютере:  ~$(gb "$TOTAL")
@@ -252,6 +278,12 @@ if [ $SKIP_DEPS -eq 0 ]; then
     if printf '%s\n' "${TODO_APPS[@]}" | grep -qx steam && ! grep -qE '^\s*\[multilib\]' /etc/pacman.conf; then
         c_info "Enabling the multilib repository (needed by Steam)"
         sudo sed -i '/^#\s*\[multilib\]/,/^#\s*Include/ s/^#\s*//' /etc/pacman.conf
+    fi
+
+    if [ $DO_NVIDIA -eq 1 ]; then
+        c_info "Installing the NVIDIA driver: ${NVIDIA_PKGS[*]}"
+        sudo pacman -Syu --needed $NC "${NVIDIA_PKGS[@]}"
+        c_ok "NVIDIA driver installed (needs a reboot; for GTX 900/1000 and older use the nvidia-580xx-dkms AUR package)"
     fi
 
     c_info "Installing packages from the official repos"
@@ -305,6 +337,15 @@ if [ $SKIP_DEPS -eq 0 ]; then
     echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null
     systemctl --user enable --now ydotool.service 2>/dev/null || true
     sudo systemctl enable bluetooth.service 2>/dev/null || true
+    # Network: the shell's Wi-Fi panel needs NetworkManager
+    if ! systemctl is-enabled NetworkManager.service >/dev/null 2>&1; then
+        if [ -z "$NET_OTHER" ]; then
+            sudo systemctl enable NetworkManager.service && c_ok "NetworkManager enabled"
+        else
+            c_warn "Network is managed by $NET_OTHER. The shell's Wi-Fi panel needs NetworkManager:"
+            c_warn "  sudo systemctl disable --now $NET_OTHER && sudo systemctl enable --now NetworkManager"
+        fi
+    fi
     xdg-user-dirs-update 2>/dev/null || true
 
     # Login screen: without one Hyprland has to be started from a TTY
