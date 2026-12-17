@@ -207,6 +207,8 @@ hl.bind("SUPER_L", function()
         return
     end
     _G.hyprtaskingSuperAlone = false
+    -- A keybind preset may change what Win alone does (Windows-like: search, stock Hyprland: nothing)
+    if _G.sheeshWinAlone then return _G.sheeshWinAlone() end
     HT().toggle("all")
     hyprtasking_xray_on_open()
 end, { release = true, transparent = true, non_consuming = true, ignore_mods = true })

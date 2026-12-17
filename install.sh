@@ -10,12 +10,13 @@
 #   --no-plugins        don't set up Hyprland plugins
 #   --apps=LIST         apps to install without asking: ids from packages/apps.txt,
 #                       comma separated (--apps=firefox,obsidian), or "all" / "none"
+#   --keybinds=PRESET   sheesh (default) | windows | keep  — see the menu for what they are
 #   --no-menu           plain y/n questions instead of the menu
 #   --yes               don't ask anything (defaults; apps marked "on" in apps.txt)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SKIP_DEPS=0; NO_PLUGINS=0; YES=0; MENU=1; APPS_ARG=""
+SKIP_DEPS=0; NO_PLUGINS=0; YES=0; MENU=1; APPS_ARG=""; KEYBINDS=""
 for a in "$@"; do
     case "$a" in
         --skip-deps) SKIP_DEPS=1 ;;
@@ -23,7 +24,9 @@ for a in "$@"; do
         --yes|-y) YES=1 ;;
         --no-menu) MENU=0 ;;
         --apps=*) APPS_ARG="${a#--apps=}" ;;
-        -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+        --keybinds=*) KEYBINDS="${a#--keybinds=}"
+            [[ "$KEYBINDS" =~ ^(sheesh|windows|keep)$ ]] || { echo "--keybinds: sheesh, windows or keep" >&2; exit 1; } ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
         *) echo "Unknown option: $a" >&2; exit 1 ;;
     esac
 done
@@ -65,6 +68,11 @@ done < "$REPO/packages/apps.txt"
 CHOSEN_APPS=()
 DO_PLUGINS=$((1 - NO_PLUGINS))
 DO_FISH=0
+KEYBINDS_DECIDED=0; [ -n "$KEYBINDS" ] && KEYBINDS_DECIDED=1; KEYBINDS=${KEYBINDS:-sheesh}
+# Keybinds already on this machine (Lua config: hyprland/keybinds.lua or custom/keybinds.lua)
+HAS_OWN_BINDS=0
+for f in hypr/hyprland/keybinds.lua hypr/custom/keybinds.lua; do [ -f "$XDG_CONFIG_HOME/$f" ] && HAS_OWN_BINDS=1; done
+KEEP_TEXT=$([ $HAS_OWN_BINDS -eq 1 ] && echo "Оставить мои текущие сочетания Hyprland" || echo "Как в Hyprland по умолчанию (своих нет)")
 HAS_DM=0; systemctl is-enabled display-manager.service >/dev/null 2>&1 && HAS_DM=1
 DO_SDDM=$((1 - HAS_DM))
 
@@ -135,6 +143,22 @@ $size_line
     DO_PLUGINS=0; DO_SDDM=0; DO_FISH=0
     for s in $sel; do case $s in plugins) DO_PLUGINS=1 ;; sddm) DO_SDDM=1 ;; fish) DO_FISH=1 ;; esac; done
 
+    # Keybinds
+    if [ $KEYBINDS_DECIDED -eq 0 ]; then
+        KEYBINDS=$(whiptail --title " Сочетания клавиш " --ok-button "Далее" --cancel-button "Выход" --radiolist \
+"Какие сочетания клавиш использовать? Пробел — выбрать.
+
+ Sheesh   — авторские: Win — обзор столов, Win+R терминал, Win+B/N панели,
+            Win+стрелки — музыка, Win+W браузер, Win+Q диспетчер задач...
+ Windows  — всё, что есть в Windows, работает так же: Win — поиск (Пуск),
+            Win+D рабочий стол, Win+E файлы, Win+I параметры, Win+V буфер,
+            Win+стрелки — окна, Alt+Tab, Win+Shift+S... остальное — как в Sheesh
+ Как есть — $KEEP_TEXT" $H $W 3 \
+            sheesh  "Sheesh (авторские)" ON \
+            windows "Как в Windows" OFF \
+            keep    "$KEEP_TEXT" OFF 3>&1 1>&2 2>&3) || exit 0
+    fi
+
     # Apps
     if [ $APPS_DECIDED -eq 0 ]; then
         items=()
@@ -158,6 +182,14 @@ elif [ $YES -eq 0 ]; then
     if [ $NO_PLUGINS -eq 0 ]; then ask "Собрать плагины Hyprland (заголовки окон, обзор столов)?" y && DO_PLUGINS=1 || DO_PLUGINS=0; fi
     if [ $HAS_DM -eq 0 ] && [ $SKIP_DEPS -eq 0 ]; then ask "Экрана входа нет. Поставить SDDM?" y && DO_SDDM=1 || DO_SDDM=0; fi
     if [ "$(basename "${SHELL:-}")" != fish ]; then ask "Сделать fish оболочкой по умолчанию?" n && DO_FISH=1 || true; fi
+    if [ $KEYBINDS_DECIDED -eq 0 ]; then
+        echo; c_info "Сочетания клавиш:"
+        echo "   1) Sheesh — авторские"
+        echo "   2) Windows — всё, что есть в Windows, работает так же; остальное как в Sheesh"
+        echo "   3) Как есть — $KEEP_TEXT"
+        read -r -p "   Выбор [1]: " r
+        case "${r:-1}" in 2) KEYBINDS=windows ;; 3) KEYBINDS=keep ;; *) KEYBINDS=sheesh ;; esac
+    fi
     if [ $APPS_DECIDED -eq 0 ]; then
         echo; c_info "Приложения (размер — вместе с зависимостями):"
         for id in "${APP_IDS[@]}"; do
@@ -196,6 +228,7 @@ if [ $SKIP_DEPS -eq 0 ]; then
     names=""; for id in "${TODO_APPS[@]}"; do names+="${APP_NAME[$id]}, "; done; names=${names%, }
     msg="Оболочка Sheesh и её пакеты
 Приложения: ${names:-нет}
+Клавиши: $(case $KEYBINDS in sheesh) echo Sheesh ;; windows) echo "как в Windows" ;; keep) echo "$KEEP_TEXT" ;; esac)
 Плагины Hyprland: $([ $DO_PLUGINS -eq 1 ] && echo да || echo нет)$([ $HAS_DM -eq 0 ] && echo "   ·   SDDM: $([ $DO_SDDM -eq 1 ] && echo да || echo нет)")
 
 Займёт на этом компьютере:  ~$(gb "$TOTAL")
@@ -302,11 +335,29 @@ done
 c_info "Copying configs"
 # Files that «Параметры» / the user edit: keep the user's copy when there is one
 excl=()
-for k in hypr/custom/autostart.lua hypr/monitors.conf hypr/workspaces.conf; do
+KEEP_FILES=(hypr/custom/autostart.lua hypr/monitors.conf hypr/workspaces.conf)
+# "keep" keybinds: the user's own binds stay untouched
+if [ "$KEYBINDS" = keep ] && [ $HAS_OWN_BINDS -eq 1 ]; then KEEP_FILES+=(hypr/hyprland/keybinds.lua hypr/custom/keybinds.lua); fi
+for k in "${KEEP_FILES[@]}"; do
     [ -e "$XDG_CONFIG_HOME/$k" ] && excl+=(--exclude "/$k")
 done
 rsync -a "${excl[@]}" "$REPO/dotfiles/.config/" "$XDG_CONFIG_HOME/"
 chmod +x "$XDG_CONFIG_HOME/quickshell/"*.sh 2>/dev/null || true
+
+# Keybinds preset
+PRESET="$XDG_CONFIG_HOME/hypr/custom/keybinds_preset.lua"
+case "$KEYBINDS" in
+    sheesh)  rm -f "$PRESET" ;;
+    windows) printf -- '-- Keybinds preset chosen in the Sheesh installer\nrequire("custom.presets.windows")\n' > "$PRESET" ;;
+    keep)
+        rm -f "$PRESET"
+        if [ $HAS_OWN_BINDS -eq 0 ]; then
+            # No binds of their own: the ones of a fresh Hyprland
+            cp -f "$XDG_CONFIG_HOME/hypr/custom/presets/hyprland.lua" "$XDG_CONFIG_HOME/hypr/hyprland/keybinds.lua"
+            printf -- '-- Your own keybinds (loaded after hyprland/keybinds.lua)\n' > "$XDG_CONFIG_HOME/hypr/custom/keybinds.lua"
+        fi ;;
+esac
+c_ok "Keybinds: $KEYBINDS"
 
 # NVIDIA environment only on NVIDIA machines
 if lspci 2>/dev/null | grep -qi 'vga.*nvidia\|3d.*nvidia'; then
@@ -360,7 +411,11 @@ echo
 c_ok "Sheesh Desktop installed!"
 echo "   • Log out and choose Hyprland, or reboot."
 [ -d "$BACKUP" ] && echo "   • Old configs are in: $BACKUP"
-echo "   • All shortcuts: Super + /   ·   Settings: Super + T   ·   Sidebars: Super + B / Super + N"
+case "$KEYBINDS" in
+    windows) echo "   • Keys like Windows: Win — search, Win+D desktop, Win+I settings, Win+V clipboard, Alt+Tab · all: Super + /" ;;
+    keep)    echo "   • Keybinds: $KEEP_TEXT" ;;
+    *)       echo "   • All shortcuts: Super + /   ·   Settings: Super + T   ·   Sidebars: Super + B / Super + N" ;;
+esac
 if printf '%s\n' "${TODO_APPS[@]}" | grep -qx obsidian; then
     echo "   • Obsidian: укажи свою папку (vault) в «Виджеты» → «Заметки Obsidian», чтобы включить виджет"
 fi

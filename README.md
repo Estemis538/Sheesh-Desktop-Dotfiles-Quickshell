@@ -88,6 +88,7 @@ cd Sheesh-Desktop-Dotfiles-Quickshell
 |---|---|
 | `--yes` | без вопросов (из приложений — только Firefox) |
 | `--apps=firefox,obsidian,spotify` | сразу выбрать приложения (`all` — все, `none` — ни одного) |
+| `--keybinds=windows` | сочетания клавиш: `sheesh`, `windows` или `keep` (оставить как есть) |
 | `--skip-deps` | только конфиги, без пакетов |
 | `--no-plugins` | без плагинов Hyprland |
 | `--no-menu` | простые вопросы y/n вместо меню |
@@ -107,7 +108,57 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Do
 | `~/.config/illogical-impulse` | настройки шелла |
 | `~/.config/kitty`, `fish`, `fuzzel`, `matugen`, `Kvantum`, `qt6ct` | терминал, оболочка, лаунчер, темы |
 
-## ⌨️ Основные клавиши
+## ⌨️ Сочетания клавиш
+
+При установке можно выбрать один из трёх вариантов (или `--keybinds=sheesh|windows|keep`):
+
+| Вариант | Что это |
+|---|---|
+| **Sheesh** *(по умолчанию)* | авторские сочетания — таблица ниже |
+| **Windows** | всё, что есть в Windows, работает так же; остальное — как в Sheesh |
+| **Как есть** | твои текущие сочетания Hyprland не трогаются; если своих нет — стандартные Hyprland |
+
+<details><summary>Вариант «Windows»</summary>
+
+| Клавиши | Действие |
+|---|---|
+| `Win` | поиск (как «Пуск») |
+| `Win + S` / `Win + Q` / `Win + R` | поиск / выполнить |
+| `Win + E` | проводник (файлы) |
+| `Win + I` | «Параметры» |
+| `Win + A` / `Win + N` | быстрые настройки / уведомления |
+| `Win + W` / `Win + C` | виджеты / ИИ-чат (Copilot) |
+| `Win + V` | журнал буфера обмена |
+| `Win + .` | эмодзи |
+| `Win + D` | показать рабочий стол (ещё раз — вернуть окна) |
+| `Win + M` / `Win + Shift + M` | свернуть все / вернуть |
+| `Win + ↑` / `Win + ↓` | развернуть / восстановить или свернуть |
+| `Win + ←` / `Win + →` | прикрепить окно влево / вправо |
+| `Win + Shift + ←/→` | перенести окно на другой монитор |
+| `Win + Tab` | представление задач |
+| `Win + Ctrl + D` / `Win + Ctrl + ←/→` | новый рабочий стол / переключить стол |
+| `Alt + Tab` | переключение окон |
+| `Win + Shift + S` / `PrtScn` | ножницы (скриншот области) |
+| `Win + PrtScn` | скриншот экрана в «Изображения/Screenshots» |
+| `Win + Alt + R` / `Win + G` | запись экрана / оверлей |
+| `Win + L` | заблокировать |
+| `Win + X` | меню питания |
+| `Win + Space` | сменить раскладку |
+| `Win + U` / `Win + Pause` | спец. возможности / о системе |
+| `Win + Ctrl + O` | экранная клавиатура |
+| `Win + Alt + K` | выключить микрофон |
+| `Win + +` / `Win + -` | лупа |
+| `Ctrl + Shift + Esc` / `Ctrl + Alt + Del` | диспетчер задач / меню сеанса |
+
+Сочетания Sheesh, которые заняла Windows-раскладка, переехали: музыка — `Win + Alt + ←/↓/→`,
+браузер — `Win + Shift + W`, обзор всех столов — `Win + Alt + Space`. Файл: `~/.config/hypr/custom/presets/windows.lua`.
+</details>
+
+Сменить вариант потом: создай/удали `~/.config/hypr/custom/keybinds_preset.lua`
+со строкой `require("custom.presets.windows")`, либо запусти установщик ещё раз с `--skip-deps --keybinds=...`.
+
+### Sheesh (по умолчанию)
+
 
 | Клавиши | Действие |
 |---|---|
@@ -167,6 +218,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Estemis538/Sheesh-Desktop-Do
 A menu lets you pick components and optional apps (Firefox, Chromium, Obsidian, Spotify, Telegram,
 Discord, Steam, VS Code…) and shows how much disk space it all needs on your machine before installing.
 On a clean Arch install the desktop itself takes **~7.1 GB** (~2 GB download); apps are extra.
+Keybinds: pick Sheesh (default), **Windows-like** (every Windows shortcut works the same, the rest stays Sheesh) or keep your current Hyprland binds — `--keybinds=sheesh|windows|keep`.
 Add ` --yes` for an unattended install, `--apps=firefox,obsidian` to pick apps up front; run it again to update.
 
 The installer installs the packages (official repos + AUR), a Python venv and fonts,

@@ -87,3 +87,8 @@ hl.bind("SUPER + W", hl.dsp.exec_cmd(
 
 -- Search (same as the taskbar search button)
 hl.bind("SUPER + P", hl.dsp.global("quickshell:searchToggle"), { description = "Shell: Toggle search" })
+
+-- Sheesh Desktop: keybind preset chosen in the installer (custom/keybinds_preset.lua)
+if is_file_exists(HOME .. "/.config/hypr/custom/keybinds_preset.lua") then
+    require("custom.keybinds_preset")
+end

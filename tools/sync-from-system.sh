@@ -72,6 +72,15 @@ hl.on("hyprland.start", function ()
 end)
 LUA
 
+# Keybind preset picked in the installer (Windows-like, ...): loaded after all Sheesh binds
+cat >> "$H/custom/keybinds.lua" <<'LUA'
+
+-- Sheesh Desktop: keybind preset chosen in the installer (custom/keybinds_preset.lua)
+if is_file_exists(HOME .. "/.config/hypr/custom/keybinds_preset.lua") then
+    require("custom.keybinds_preset")
+end
+LUA
+
 # ── Other apps ───────────────────────────────────────────────────────────
 for d in kitty fuzzel matugen Kvantum qt6ct; do
     rsync -a --delete "$SRC/$d/" "$DST/$d/"
